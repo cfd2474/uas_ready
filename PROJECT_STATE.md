@@ -8,7 +8,7 @@
 - **Target Device Profile**: DJI RC Pro Enterprise (5.5" IPS 1920x1080, fixed landscape canvas 640 × 360 dp)
 - **Current Version**: `v1.4.0` (Build 58)
 - **Key Store (upload key)**: `D:\Code\ANDROID\APK Keys\UASReady-upload-2026-11-05.jks` (alias `upload`). `AppSign.jks` / `key0` retired 2026-11-05.
-- **Remote Repo**: `https://github.com/cfd2474/uas_ready.git` (public; renamed from `UAS_Ready`, which still redirects) (Branch: `dev`)
+- **Remote Repo**: `https://github.com/cfd2474/uas_ready.git` (public; renamed from `UAS_Ready`, which still redirects) (Branch: `main` only; `dev` deleted 2026-11-12)
 
 ---
 
@@ -60,6 +60,11 @@ Owner: "If there are no secrets, disregard the request to make a mirror repo." S
 - Public release https://github.com/cfd2474/uas_ready/releases/tag/v1.4.0 (latest, not draft or pre-release). Assets: `UASReady-v1.4.0.apk` (SHA-256 167e8813…f408ab8, versionCode 58, upload-key cert 27:D5:…:16:65) and `SHA256SUMS.txt`. The notes cover install on devices without Play, the signature caveat (Play copies and pre-1.4.0 APKs need an uninstall first), verification and the v1.4.0 release notes.
 - Verified: anonymous download via `/releases/download/v1.4.0/…` and `/releases/latest/download/…` is byte-identical.
 
+### Branch prune (owner requested 2026-11-12) — DONE
+- Only branch: `main`. Local `main` fast-forwarded from v1.3.32 (`13dab53`) to `dev` (`8182436`; 40 commits, nothing lost, no merge commit); local `dev` deleted; GitHub `dev` (`864a8bc`, pre-rewrite) deleted. Its 3 commits not in GitHub's `main` (Sep 5–6: v1.3.48, Play-policy disclaimer, store-text trim) are in the rewritten `main` and in the backup mirror.
+- GitHub `main` is still `1ce25bb` (pre-rewrite) until the owner force-pushes `main`.
+- Release channels: with no `dev`, releases go straight to `main`.
+
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
 - **Unknown ground elevation → treat MSL floors as possibly low** (over-report, never under-report) + `AIR-ELEV-001` caution. Rejected: falling back to GPS altitude (code defaults to 206 m when absent; unreliable).
@@ -100,7 +105,7 @@ Owner: "If there are no secrets, disregard the request to make a mirror repo." S
 - Git Bash + adb: set `MSYS_NO_PATHCONV=1`, or `/sdcard/...` paths are rewritten to `C:/Program Files/Git/sdcard/...`.
 - Release signing needs these keys in `local.properties` (gitignored): `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. After rotating the keystore password, update them there.
 - `git filter-repo` installed via `python -m pip install --user git-filter-repo`; invoke as `python -m git_filter_repo`. It deletes the `origin` remote; re-add with `git remote add origin https://github.com/cfd2474/UAS_Ready.git`.
-- After the rewrite, `dev` has no upstream; first push must be `git push --force-with-lease -u origin dev`.
+- After the rewrite, `main` has no upstream; first push must be `git push --force-with-lease -u origin main` (GitHub's `main` is still the pre-rewrite history, so a normal push is rejected).
 - `./gradlew testDebugUnitTest | tail` reports exit 0 even on failure (pipe). Check `app/build/test-results/` or the Gradle exit code directly.
 - Live FAA tests: `./gradlew testDebugUnitTest -PliveTests` (skipped otherwise).
 - `validateSigningRelease` reporting UP-TO-DATE does NOT prove the keystore opens. Only `assembleRelease`/`bundleRelease` actually decrypts the key.
