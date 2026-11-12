@@ -8,7 +8,7 @@
 - **Target Device Profile**: DJI RC Pro Enterprise (5.5" IPS 1920x1080, fixed landscape canvas 640 × 360 dp)
 - **Current Version**: `v1.4.0` (Build 58)
 - **Key Store (upload key)**: `D:\Code\ANDROID\APK Keys\UASReady-upload-2026-11-05.jks` (alias `upload`). `AppSign.jks` / `key0` retired 2026-11-05.
-- **Remote Repo**: `https://github.com/cfd2474/UAS_Ready.git` (Branch: `dev`)
+- **Remote Repo**: `https://github.com/cfd2474/uas_ready.git` (public; renamed from `UAS_Ready`, which still redirects) (Branch: `dev`)
 
 ---
 
@@ -54,6 +54,11 @@ Owner: "If there are no secrets, disregard the request to make a mirror repo." S
 - **Only `refs/remotes/origin/*` (GitHub's pre-rewrite history) still contains the old AppSign password**, in `c835d90` (2026-08-20) and `bcab1d2` (2026-08-22). That is what is public on GitHub until the owner force-pushes. Impact is low: the password is useless without `AppSign.jks` (never committed), and the key is retired since the Play upload-key reset.
 - ⚠️ During the scan, the agent printed a 7-character prefix of the retired AppSign password in its transcript. Scans now print counts and commit IDs only.
 - Hosting: the APK can be offered from GitHub Releases on `cfd2474/UAS_Ready` while that repo stays public. A private repo's release assets need a GitHub login, so the owner's plan to make it private and this are mutually exclusive.
+
+### GitHub release v1.4.0 for sideloading (owner requested 2026-11-12) — DONE
+- Pushed ONLY the annotated tag `v1.4.0` (→ `1cc78d1`); no branch or existing tag was touched. GitHub's `dev`/`main` still carry the pre-rewrite history until the owner force-pushes, so the tag is not on a GitHub branch yet.
+- Public release https://github.com/cfd2474/uas_ready/releases/tag/v1.4.0 (latest, not draft or pre-release). Assets: `UASReady-v1.4.0.apk` (SHA-256 167e8813…f408ab8, versionCode 58, upload-key cert 27:D5:…:16:65) and `SHA256SUMS.txt`. The notes cover install on devices without Play, the signature caveat (Play copies and pre-1.4.0 APKs need an uninstall first), verification and the v1.4.0 release notes.
+- Verified: anonymous download via `/releases/download/v1.4.0/…` and `/releases/latest/download/…` is byte-identical.
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
@@ -103,6 +108,7 @@ Owner: "If there are no secrets, disregard the request to make a mirror repo." S
 - `AppSign.jks` was modified 2026-10-26; the password from the old build file no longer opens it. The `backup-20261026` copy is byte-identical (same failure). Retired: releases are signed with `UASReady-upload-2026-11-05.jks` (see Chunk 8).
 - `version.properties` must have no BOM (Gradle reads it as Latin-1 `Properties`). Check the real versionCode of a build with `build-tools/36.0.0/aapt2.exe dump badging <apk> | head -1`.
 - The debug and release builds are signed with different keys: `adb uninstall com.taksolutions.uasready` before installing the other one.
+- Sideload release for a new version: stage the APK and `SHA256SUMS.txt`, write notes from the `docs/RELEASE_NOTES.md` section (drop the Play block), `git push origin refs/tags/vX.Y.Z`, then `gh release create vX.Y.Z -R cfd2474/uas_ready --verify-tag --latest --notes-file notes.md <apk> SHA256SUMS.txt`. Keep the APK asset name `UASReady-vX.Y.Z.apk`.
 - Secret scans: compare against values from `local.properties` loaded into env vars, and print counts / commit IDs only. Never print regex match text (it leaked a password prefix once). `git rev-list --all --objects` includes `refs/remotes/origin/*`, i.e. GitHub's old history.
 - Unsigned bundle without touching signing config: `.\gradlew.bat :app:packageReleaseBundle` → `app/build/intermediates/intermediary_bundle/release/packageReleaseBundle/intermediary-bundle.aab` (stored uncompressed, ~50 MB; repack deflated). `app/build/outputs/bundle/release/app-release.aab` is only written by a successful signed `bundleRelease` — it may be stale.
 
