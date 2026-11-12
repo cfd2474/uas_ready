@@ -6,8 +6,8 @@
 - **Target Platform**: Android 8.0+ (API 26+)
 - **Architecture**: Jetpack Compose + Clean Architecture + MVI/MVVM StateFlow + Deterministic Aviation Safety Engine
 - **Target Device Profile**: DJI RC Pro Enterprise (5.5" IPS 1920x1080, fixed landscape canvas 640 × 360 dp)
-- **Current Version**: `v1.3.49` (Build 57)
-- **Key Store**: `D:\Code\ANDROID\APK Keys\AppSign.jks` (Key: `key0`)
+- **Current Version**: `v1.4.0` (Build 58)
+- **Key Store (upload key)**: `D:\Code\ANDROID\APK Keys\UASReady-upload-2026-11-05.jks` (alias `upload`). `AppSign.jks` / `key0` retired 2026-11-05.
 - **Remote Repo**: `https://github.com/cfd2474/UAS_Ready.git` (Branch: `dev`)
 
 ---
@@ -46,6 +46,14 @@
 - **Upload-key reset (owner, 2026-11-05):** new upload keystore `D:\Code\ANDROID\APK Keys\UASReady-upload-2026-11-05.jks` (PKCS12, alias `upload`, RSA 4096, valid to 2054; random 24-char password, store = key, only in `local.properties`, never printed). Certificate for the Play reset request: `APK Keys\UASReady-upload-certificate-2026-11-05.pem`, SHA-256 `27:D5:A4:A1:C4:0B:D0:5C:0F:91:CC:99:09:4D:86:40:34:1B:42:96:64:A1:D1:4D:7D:61:AD:94:70:D5:16:65`. Old `local.properties` saved as `APK Keys\local.properties.before-upload-reset-2026-11-05`; `AppSign.jks` untouched. ✅ Reset approved in Play Console (owner, 2026-11-08); the console shows the same upload-key SHA-256. The signed v1.4.0 bundle (hash unchanged, cert re-checked) is ready to upload.
 - **versionCode bug found and fixed:** every shipped build was versionCode 1. `version.properties` was written with a UTF-8 BOM (since 2026-09-04, by `bump_and_release.ps1`), so `Properties` saw a key "ï»¿VERSION_CODE" and Gradle fell back to its default `"1"` (archived APKs before the BOM are also versionCode 1). Fixed: file without BOM, script writes UTF-8 without BOM, Gradle throws instead of defaulting, `VersionPropertiesTest` guards it. Tag `v1.4.0` moved (local, never pushed) to the fix commit.
 - **Final artifacts (signed with the new upload key, verified):** `bundle/UASReady-v1.4.0.aab` (SHA-256 2780ce35…21eb91) and `releases/current/UASReady-v1.4.0.apk` — versionCode 58 / 1.4.0 (aapt2), apksigner + keytool cert match the new key. Release APK installed on the emulator: launches to first-time setup, location and CTAF resolved, no crash. Tests: 121 run, 0 fail, 8 skipped.
+
+### Chunk 9 — Public APK mirror for sideloading (owner requested 2026-11-12) — CANCELLED
+Owner: "If there are no secrets, disregard the request to make a mirror repo." Steps 1 and a repo-wide scan were done; no mirror was created.
+- **Release APK v1.4.0:** clean. No keystore password (old or new), no Google/GitHub/AWS/Slack/OpenAI-style keys, no private keys, no key or properties files (227 entries).
+- **Local branches and tags (all 23 refs that would be pushed):** clean. The old AppSign password is in no commit reachable from them; no `*.jks`/`*.pem`/`*.p12`/`local.properties` was ever committed in any reachable history; current tracked files are clean.
+- **Only `refs/remotes/origin/*` (GitHub's pre-rewrite history) still contains the old AppSign password**, in `c835d90` (2026-08-20) and `bcab1d2` (2026-08-22). That is what is public on GitHub until the owner force-pushes. Impact is low: the password is useless without `AppSign.jks` (never committed), and the key is retired since the Play upload-key reset.
+- ⚠️ During the scan, the agent printed a 7-character prefix of the retired AppSign password in its transcript. Scans now print counts and commit IDs only.
+- Hosting: the APK can be offered from GitHub Releases on `cfd2474/UAS_Ready` while that repo stays public. A private repo's release assets need a GitHub login, so the owner's plan to make it private and this are mutually exclusive.
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
@@ -95,6 +103,7 @@
 - `AppSign.jks` was modified 2026-10-26; the password from the old build file no longer opens it. The `backup-20261026` copy is byte-identical (same failure). Retired: releases are signed with `UASReady-upload-2026-11-05.jks` (see Chunk 8).
 - `version.properties` must have no BOM (Gradle reads it as Latin-1 `Properties`). Check the real versionCode of a build with `build-tools/36.0.0/aapt2.exe dump badging <apk> | head -1`.
 - The debug and release builds are signed with different keys: `adb uninstall com.taksolutions.uasready` before installing the other one.
+- Secret scans: compare against values from `local.properties` loaded into env vars, and print counts / commit IDs only. Never print regex match text (it leaked a password prefix once). `git rev-list --all --objects` includes `refs/remotes/origin/*`, i.e. GitHub's old history.
 - Unsigned bundle without touching signing config: `.\gradlew.bat :app:packageReleaseBundle` → `app/build/intermediates/intermediary_bundle/release/packageReleaseBundle/intermediary-bundle.aab` (stored uncompressed, ~50 MB; repack deflated). `app/build/outputs/bundle/release/app-release.aab` is only written by a successful signed `bundleRelease` — it may be stale.
 
 ### Chunk 2 — Safety & Correctness (owner approved 2026-11-04) — CODE DONE, RELEASE BLOCKED
