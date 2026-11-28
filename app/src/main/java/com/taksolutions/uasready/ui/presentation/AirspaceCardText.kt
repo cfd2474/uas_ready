@@ -7,7 +7,16 @@ data class AirspaceCard(val text: CardText, val status: AssessmentStatus?)
 
 object AirspaceCardText {
 
-    fun of(airspace: AirspaceInfo?, assessment: AssessmentResult?): AirspaceCard {
+    /**
+     * [faaQuotaLimited]: the last refresh was rejected by the FAA ArcGIS org-wide quota;
+     * [faaRetrying]: an automatic retry is scheduled. Both only change the wording of a missing result.
+     */
+    fun of(
+        airspace: AirspaceInfo?,
+        assessment: AssessmentResult?,
+        faaQuotaLimited: Boolean = false,
+        faaRetrying: Boolean = false
+    ): AirspaceCard {
         val rules = assessment?.allRuleResults.orEmpty()
         val category = assessment?.categoryAssessments?.firstOrNull { it.category == AssessmentCategory.AIRSPACE }
         fun rule(id: String) = rules.firstOrNull { it.ruleId == id }
@@ -46,12 +55,14 @@ object AirspaceCardText {
         }
 
         val primary = when {
+            airspace == null && faaQuotaLimited -> "FAA service busy"
             airspace == null -> "Airspace Unavailable"
             airspace.isStale -> "Cached: $classText • $restrictionSummary"
             else -> "$classText • $restrictionSummary"
         }
 
         val secondary = when {
+            airspace == null && faaQuotaLimited -> if (faaRetrying) "Retrying automatically" else "Tap refresh to try again"
             airspace == null -> "Live FAA data required"
             nsInside != null -> "National security: waiver required"
             dcFrz != null -> "TSA/FAA waiver required"

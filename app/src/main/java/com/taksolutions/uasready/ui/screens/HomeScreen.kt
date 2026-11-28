@@ -153,7 +153,7 @@ fun HomeScreen(
 
         // Card 3: Aeronautical Airspace & TFR (Square Card)
         item {
-            val airspaceCard = AirspaceCardText.of(uiState.airspaceInfo, assessment)
+            val airspaceCard = AirspaceCardText.of(uiState.airspaceInfo, assessment, uiState.faaQuotaLimited, uiState.faaRetryAtEpochMs != null)
 
             SquareMetricCard(
                 title = "Airspace",

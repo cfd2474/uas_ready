@@ -53,7 +53,11 @@ data class MainUiState(
     val nearbyAirports: List<AirportCtafResult> = emptyList(),
     val airportWarningZones: List<AirportWarningZone> = emptyList(),
     /** UAS Facility Map (LAANC grid) around the launch point for the map layer; null until loaded. */
-    val uasfmGrid: com.taksolutions.uasready.domain.geo.UasfmGrid? = null
+    val uasfmGrid: com.taksolutions.uasready.domain.geo.UasfmGrid? = null,
+    /** The last refresh hit the FAA ArcGIS org-wide quota (airspace, national security or LAANC grid). */
+    val faaQuotaLimited: Boolean = false,
+    /** When the automatic quota retry will run; null when none is scheduled. */
+    val faaRetryAtEpochMs: Long? = null
 )
 
 class MainViewModel @JvmOverloads constructor(
@@ -107,6 +111,11 @@ class MainViewModel @JvmOverloads constructor(
 
     /** The in-flight telemetry refresh. A newer refresh cancels it so stale results never overwrite fresh ones. */
     private var refreshJob: Job? = null
+
+    /** Retry after an FAA quota rejection (server hint: 60 s); reset by a refresh the user starts. */
+    private val quotaRetryPolicy = FaaQuotaRetryPolicy()
+    private var quotaRetryJob: Job? = null
+    private var quotaRetryAttempt = 0
 
     /** The in-flight nearby-airport lookup (used when no full refresh follows a location change). */
     private var nearbyJob: Job? = null
@@ -215,7 +224,12 @@ class MainViewModel @JvmOverloads constructor(
         }
     }
 
-    fun fetchLiveData() {
+    /** [fromQuotaRetry]: started by the automatic FAA-quota retry, so its attempt counter continues. */
+    fun fetchLiveData(fromQuotaRetry: Boolean = false) {
+        if (!fromQuotaRetry) {
+            quotaRetryJob?.cancel()
+            quotaRetryAttempt = 0
+        }
         refreshJob?.cancel()
         nearbyJob?.cancel() // the refresh below recomputes nearby data for the latest location
         refreshJob = viewModelScope.launch {
@@ -376,6 +390,8 @@ class MainViewModel @JvmOverloads constructor(
             )
 
             val assessment = assessmentEngine.assess(context)
+            val quotaHit = listOf(fetched.airspace, fetched.security, fetched.uasfm)
+                .any { FaaQuotaRetryPolicy.isQuotaFailure(it.exceptionOrNull()) }
             _uiState.update {
                 it.copy(
                     isLiveLoading = false,
@@ -389,9 +405,32 @@ class MainViewModel @JvmOverloads constructor(
                     telemetryFreshness = freshness,
                     lastRefreshAttemptEpochMs = now,
                     lastLiveDataEpochMs = if (freshness == TelemetryFreshness.OFFLINE) it.lastLiveDataEpochMs else now,
-                    liveErrorMessage = if (weatherResult.isFailure) "Live Weather Fetch Failed" else null
+                    liveErrorMessage = if (weatherResult.isFailure) "Live Weather Fetch Failed" else null,
+                    faaQuotaLimited = quotaHit
                 )
             }
+            scheduleQuotaRetry(quotaHit)
+        }
+    }
+
+    private fun scheduleQuotaRetry(quotaHit: Boolean) {
+        if (!quotaHit) {
+            quotaRetryAttempt = 0
+            _uiState.update { it.copy(faaRetryAtEpochMs = null) }
+            return
+        }
+        val delayMs = quotaRetryPolicy.delayBefore(++quotaRetryAttempt)
+        if (delayMs == null) {
+            Log.w(TAG, "FAA ArcGIS quota still exceeded after ${quotaRetryPolicy.maxAttempts} retries; waiting for the next refresh")
+            _uiState.update { it.copy(faaRetryAtEpochMs = null) }
+            return
+        }
+        Log.w(TAG, "FAA ArcGIS quota exceeded; retry $quotaRetryAttempt/${quotaRetryPolicy.maxAttempts} in ${delayMs / 1000} s")
+        _uiState.update { it.copy(faaRetryAtEpochMs = System.currentTimeMillis() + delayMs) }
+        quotaRetryJob?.cancel()
+        quotaRetryJob = viewModelScope.launch {
+            delay(delayMs)
+            fetchLiveData(fromQuotaRetry = true)
         }
     }
 

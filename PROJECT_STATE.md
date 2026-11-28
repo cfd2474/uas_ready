@@ -92,7 +92,7 @@ Research done (see `docs/PLATFORM_REFERENCE.md` → "FAA UAS Facility Maps"): cu
 - GitHub: only the tag `v1.5.0` pushed (owner chose a public release, 2026-11-28); release https://github.com/cfd2474/uas_ready/releases/tag/v1.5.0 with `UASReady-v1.5.0.apk` + `SHA256SUMS.txt`, anonymous download verified byte-identical. `main` still needs the owner's force-push.
 - Sideload requested to both devices on the "ADB access confirmation" Remote Control machine (XCover6 Pro, Tab S10 FE; Android 16; ATLAS MDM device owner). ✅ Installed 2026-11-28 by that session: hash and signer cert verified, `adb install` Success on both (ATLAS did not block), versionName 1.5.0 / versionCode 59, MainActivity in the foreground, 0 FATAL EXCEPTION lines; no MDM or device settings changed.
 
-### Chunk 11 — Resilience to FAA ArcGIS quota saturation (owner approved 2026-11-28) — IN PROGRESS
+### Chunk 11 — Resilience to FAA ArcGIS quota saturation (owner approved 2026-11-28) — DONE, awaiting review
 Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's two MDM test devices) showed Airspace DATA_UNAVAILABLE. Owner did not choose a national-security cache → kept live-only (unverified during an outage), current design.
 1. Research: FAA Open Data hub whole-dataset downloads (Class_Airspace, Special_Use_Airspace, maybe UASFM) — are they outside the query quota (test during saturation), size, format, update cadence.
 2. Cache-first class/SUA airspace: snapshot < 24 h near the point served without a network call (like the LAANC grid).
@@ -101,6 +101,13 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 5. Tests incl. simulated 429.
 6. Emulator check with simulated 429.
 7. Update this file; STOP.
+
+**Results (2026-11-28):**
+- Step 1: hub GeoJSON downloads are current (same edit date and counts as the live layers) but full resolution only: class 192 MB gzip (app-relevant subset ~101 MB), SUA 10.7 MB → step 4 dropped (too large per cycle on a controller). Recorded in the platform reference.
+- Step 2: `CachingAirspaceRepository` serves a snapshot < 24 h old within 5 NM without a network call, as current data (`isCached=false`); the 28-day marked fallback is unchanged. Emulator: second refresh logged "Using airspace fetched 0 min ago (fresh, no network)", same result.
+- Step 3: `FaaQuotaRetryPolicy` (60 s, 3 attempts; detects `AirspaceQuotaExceededException` directly, as cause or suppressed). `MainViewModel` re-runs the refresh after a quota hit on airspace / national security / LAANC grid; a user refresh resets the counter. Home card: "FAA service busy" / "Retrying automatically" or "Tap refresh to try again". Staggering dropped: our load is a few dozen units against the org-wide 6,000/min, so it would not change the outcome.
+- Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
+- Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
