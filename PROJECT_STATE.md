@@ -89,7 +89,8 @@ Research done (see `docs/PLATFORM_REFERENCE.md` → "FAA UAS Facility Maps"): cu
 - `PRIVACY_POLICY.md` (Last Updated Nov 28 2026): LAANC grid added to location purposes, and a new "Offline Airspace Cache" item — the policy said location stays in memory only, but since chunk 4 the airspace cache (28 days) and now the LAANC grid cache (56 days) store each area's centre coordinates on the device. Owner must republish the policy.
 - `STORE_LISTING.md`: LAANC grid capability line; full description 3,956 / 4,000 chars. Owner must paste it into Play Console.
 - Artifacts: `bundle/UASReady-v1.5.0.aab` (SHA-256 2295192b…406d9eb) and `releases/current/UASReady-v1.5.0.apk` (0d7d8097…41e46b4): versionCode 59 / 1.5.0, signed with the upload key (cert 27:D5:…:16:65). Release APK on the emulator: setup, live grid (4,050 cells), 0 ft KLAX NO-GO, no crash. Tests 141 / 0 fail / 9 skipped.
-- Not pushed: GitHub `main` still needs the owner's force-push. A GitHub sideload release needs the tag pushed (owner's call).
+- GitHub: only the tag `v1.5.0` pushed (owner chose a public release, 2026-11-28); release https://github.com/cfd2474/uas_ready/releases/tag/v1.5.0 with `UASReady-v1.5.0.apk` + `SHA256SUMS.txt`, anonymous download verified byte-identical. `main` still needs the owner's force-push.
+- Sideload requested to both devices on the "ADB access confirmation" Remote Control machine (XCover6 Pro, Tab S10 FE; Android 16; ATLAS MDM device owner). Instructions sent to that session; result pending.
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
