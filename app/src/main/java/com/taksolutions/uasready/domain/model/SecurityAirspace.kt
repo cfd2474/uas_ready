@@ -37,11 +37,14 @@ enum class DcSfraZone {
 }
 
 /** National-security UAS restrictions around a launch point. Produced only when every query answered. */
+@Serializable
 data class SecurityAirspaceSnapshot(
     /** Sites whose full-resolution polygon contains the launch point (server-side intersection). */
     val sitesAtLaunchPoint: List<NationalSecurityUasSite>,
     /** Sites near the launch point, with simplified geometry. */
     val nearbySites: List<NationalSecurityUasSite>,
     val dcSfraZone: DcSfraZone?,
-    val fetchedEpochMs: Long
+    val fetchedEpochMs: Long,
+    /** Served from the on-device cache because the live layers could not be reached (chunk 12). */
+    val isCached: Boolean = false
 )

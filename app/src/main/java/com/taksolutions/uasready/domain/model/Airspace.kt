@@ -136,6 +136,11 @@ data class AirspaceInfo(
     val nationalSecuritySitesNearby: List<NationalSecurityUasSite> = emptyList(),
     /** DC SFRA / FRZ containing the launch point, if any. */
     val dcSfraZone: DcSfraZone? = null,
+    /**
+     * Set when the national-security fields come from the on-device cache (live layers unreachable):
+     * when that check was made. Null = live answer (or not sourced).
+     */
+    val securityAirspaceCachedAtEpochMs: Long? = null,
     val zones: List<AirspaceZone> = emptyList(),
     val notams: List<NoticeToAirmen> = emptyList(),
     val specialUseAirspaceActive: Boolean = false,

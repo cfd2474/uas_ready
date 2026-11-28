@@ -10,7 +10,8 @@ object SecurityAirspaceRules {
 
     private val category = AssessmentCategory.AIRSPACE
 
-    fun evaluate(airspace: AirspaceInfo): List<RuleResult> {
+    /** [nowEpochMs]: evaluation time, for the age of a cached check (not the airspace snapshot's time). */
+    fun evaluate(airspace: AirspaceInfo, nowEpochMs: Long = System.currentTimeMillis()): List<RuleResult> {
         if (!airspace.securityAirspaceSourced) {
             return listOf(
                 RuleResult(
@@ -83,6 +84,23 @@ object SecurityAirspaceRules {
                     "Part 107 and public operators: comply with Part 107 or your exemption / COA. Never enter the FRZ, and stay clear of restricted and prohibited areas and TFRs."
             )
             null -> Unit
+        }
+
+        // Cached (live layers unreachable): never GO, and say how old the check is (owner decision 2026-11-28).
+        airspace.securityAirspaceCachedAtEpochMs?.let { cachedAt ->
+            val ageMin = ((nowEpochMs - cachedAt) / 60_000L).coerceAtLeast(0L)
+            val age = if (ageMin < 120) "$ageMin min" else "${ageMin / 60} h"
+            rules += RuleResult(
+                ruleId = "AIR-NSUAS-005",
+                category = category,
+                status = AssessmentStatus.CAUTION,
+                title = "National-Security Check From Cache",
+                inputValueFormatted = "Checked $age ago",
+                thresholdFormatted = "Live FAA layer preferred",
+                explanation = "The FAA national-security UAS layer could not be reached, so this uses the check made at this launch point $age ago " +
+                    "(cached for up to 24 h). National-security restrictions can be added at short notice: confirm with B4UFLY or the FAA UAS Data Delivery System before flight."
+            )
+            return rules
         }
 
         if (rules.isEmpty()) {

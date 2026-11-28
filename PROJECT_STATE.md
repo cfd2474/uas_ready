@@ -109,6 +109,22 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
+### Chunk 12 — 24 h cache for national-security / DC SFRA (owner 2026-11-28) — DONE, awaiting review
+Owner: "national-security should have 24hr cache". Design: fallback only (live first; these restrictions are added at short notice), cached result ≤ 24 h old, reused only within 0.1 NM of where it was fetched (the "inside" decision is a server-side point intersection), marked cached; a cached "clear" is CAUTION not GO; inside stays NO-GO.
+1. Model: `SecurityAirspaceSnapshot` serializable, with its point and an `isCached` flag; `AirspaceInfo.securityAirspaceCachedAtEpochMs`.
+2. `CachingSecurityAirspaceRepository` decorator + file store.
+3. Rules / Home card wording for cached results.
+4. Tests.
+5. Emulator: network off → cached result used at the same point, unverified elsewhere.
+6. Update this file; STOP.
+
+**Results (2026-11-28):**
+- `CachingSecurityAirspaceRepository` + `FileSecuritySnapshotStore` (`security_cache.json`): live first; on failure a snapshot ≤ 24 h old fetched within 0.1 NM is served with `isCached`. `AirspaceInfo.securityAirspaceCachedAtEpochMs`; freshness counts a cached check as not live.
+- Rules: cached → `AIR-NSUAS-005` CAUTION "National-Security Check From Cache — checked N min/h ago … confirm with B4UFLY / UDDS" instead of `AIR-NSUAS-003` GO; inside (`AIR-NSUAS-001`) stays NO-GO. Home card: "No-drone zones: cached check" (when no higher-priority line, e.g. the LAANC line, takes the slot).
+- Emulator (network off at the same point): log "Live national-security layers failed (Unable to resolve host …); using check from …"; report shows AIR-NSUAS-005 with "2 min ago". First attempt said "0 min ago": the age was measured against the airspace snapshot's time (cache-first makes that old) — fixed to use the evaluation time, test added.
+- Tests: 154 run, 0 fail, 9 skipped; new `SecurityAirspaceCacheTest` (7).
+- Not released (VERSION 1.5.0). Chunks 11 + 12 are ready for a v1.5.1 patch release.
+
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
 - **Unknown ground elevation → treat MSL floors as possibly low** (over-report, never under-report) + `AIR-ELEV-001` caution. Rejected: falling back to GPS altitude (code defaults to 206 m when absent; unreliable).

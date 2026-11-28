@@ -78,6 +78,7 @@ object AirspaceCardText {
             rule("AIR-UASFM-004") != null -> "LAANC grid unverified"
             ctrlRule?.status == AssessmentStatus.CAUTION -> "LAANC Approval Required"
             !airspace.securityAirspaceSourced -> "No-drone zones unverified"
+            airspace.securityAirspaceCachedAtEpochMs != null -> "No-drone zones: cached check"
             airspace.tfrDataSourced -> "No flight restrictions"
             else -> "Check TFRs before flight"
         }

@@ -77,7 +77,10 @@ class MainViewModel @JvmOverloads constructor(
     ),
     private val tfrEvaluator: com.taksolutions.uasready.domain.engine.TfrEvaluator =
         com.taksolutions.uasready.domain.engine.TfrEvaluator(),
-    private val securityRepo: SecurityAirspaceRepository = LiveSecurityAirspaceRepository(),
+    private val securityRepo: SecurityAirspaceRepository = CachingSecurityAirspaceRepository(
+        delegate = LiveSecurityAirspaceRepository(),
+        store = FileSecuritySnapshotStore(java.io.File(application.filesDir, "security_cache.json"))
+    ),
     private val securityEvaluator: com.taksolutions.uasready.domain.engine.SecurityAirspaceEvaluator =
         com.taksolutions.uasready.domain.engine.SecurityAirspaceEvaluator(),
     private val uasfmRepo: UasFacilityMapRepository = CachingUasFacilityMapRepository(
@@ -297,6 +300,7 @@ class MainViewModel @JvmOverloads constructor(
                     nationalSecuritySitesAtLaunch = security.sitesAtLaunchPoint,
                     nationalSecuritySitesNearby = security.sitesNearby,
                     dcSfraZone = security.dcSfraZone,
+                    securityAirspaceCachedAtEpochMs = fetched.security.getOrNull()?.takeIf { it.isCached }?.fetchedEpochMs,
                     zones = classified.zones + security.mapZones
                 )
             } else {
@@ -368,7 +372,7 @@ class MainViewModel @JvmOverloads constructor(
                     airspace != null && !airspace.isStale, // cached airspace is not live
                     terrainResult.isSuccess,
                     fetched.tfr.isSuccess,
-                    fetched.security.isSuccess,
+                    fetched.security.getOrNull()?.isCached == false, // a cached national-security check is not live
                     fetched.uasfm.isSuccess
                 )
             )
