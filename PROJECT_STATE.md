@@ -130,7 +130,7 @@ Owner: "national-security should have 24hr cache". Design: fallback only (live f
 - `PRIVACY_POLICY.md`: offline cache paragraph now also covers national-security checks (launch-point coordinates, up to 24 h). Same "Last Updated" date (Nov 28 2026). Owner must republish it.
 - Artifacts: `bundle/UASReady-v1.5.1.aab` (SHA-256 ff4118e1…f97abae), `releases/current/UASReady-v1.5.1.apk` (35040d64…c6470f); versionCode 60 / 1.5.1, upload-key cert 27:D5:…:16:65. Release APK fresh install on the emulator: live airspace, national security, LAANC grid, no crash. Tests 154 / 0 fail / 9 skipped.
 - GitHub: only tag `v1.5.1` pushed (owner "do the git update", 2026-11-28); release https://github.com/cfd2474/uas_ready/releases/tag/v1.5.1, anonymous download verified byte-identical. `main` still needs the owner's force-push.
-- Device update to 1.5.1 (in place, `install -r`) on both MDM test devices requested from the "ADB access confirmation" session; result pending.
+- Device update to 1.5.1 (in place, `install -r`) on both MDM test devices ✅ done 2026-11-28 by the "ADB access confirmation" session: hash and cert verified, `install -r` Success on both (no MDM block, app data kept), 1.5.1 / 60, no FATAL or quota lines. At Anytown, CA both evaluated live: Class G, national security clear (18 map zones), LAANC grid loaded (3,317 cells, launch outside every grid); card "Class G • No TFRs / No flight restrictions".
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
