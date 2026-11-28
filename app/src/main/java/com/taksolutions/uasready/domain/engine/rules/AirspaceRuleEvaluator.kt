@@ -163,46 +163,8 @@ class AirspaceRuleEvaluator : CategoryRuleEvaluator {
             )
         }
 
-        // 3. UAS Facility Map (UASFM) Grid Altitude Limit
-        val uasfmCeiling = airspace.uasFacilityMapMaxAltitudeFt
-        if (uasfmCeiling != null) {
-            val plannedAlt = context.plannedAltitudeAglFt
-            when {
-                plannedAlt > uasfmCeiling -> rules.add(
-                    RuleResult(
-                        ruleId = "AIR-UASFM-001",
-                        category = category,
-                        status = AssessmentStatus.NO_GO,
-                        title = "UAS Facility Map Ceiling Exceeded",
-                        inputValueFormatted = String.format("%.0f ft AGL Planned", plannedAlt),
-                        thresholdFormatted = String.format("Max %.0f ft AGL Grid Ceiling", uasfmCeiling),
-                        explanation = String.format("Planned altitude (%.0f ft) exceeds the maximum auto-approved UAS Facility Map grid ceiling (%.0f ft). Requires manual FAA safety review.", plannedAlt, uasfmCeiling)
-                    )
-                )
-                uasfmCeiling == 0.0 -> rules.add(
-                    RuleResult(
-                        ruleId = "AIR-UASFM-002",
-                        category = category,
-                        status = AssessmentStatus.NO_GO,
-                        title = "Zero-Altitude UASFM Grid Cell",
-                        inputValueFormatted = "0 ft Ceiling",
-                        thresholdFormatted = "> 0 ft",
-                        explanation = "Flight location falls in a 0 ft UASFM grid cell (immediate runway approach or security perimeter). Automated LAANC not permitted."
-                    )
-                )
-                else -> rules.add(
-                    RuleResult(
-                        ruleId = "AIR-UASFM-003",
-                        category = category,
-                        status = AssessmentStatus.GO,
-                        title = "UAS Facility Map Ceiling",
-                        inputValueFormatted = String.format("%.0f ft / %.0f ft Ceiling", plannedAlt, uasfmCeiling),
-                        thresholdFormatted = String.format("<= %.0f ft", uasfmCeiling),
-                        explanation = String.format("Planned altitude conforms with auto-approved UASFM grid ceiling (%.0f ft AGL).", uasfmCeiling)
-                    )
-                )
-            }
-        }
+        // 3. UAS Facility Map (LAANC grid) at the launch point
+        rules += UasFacilityMapRules.evaluate(airspace)
 
         // 4. Prohibited / Restricted areas at the launch point. LAANC cannot authorize these.
         val specialUseType = airspace.specialUseType

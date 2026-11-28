@@ -140,7 +140,7 @@ Where official documentation and observation disagree, both are kept.
 
 - **Endpoint (current):** `https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/FAA_UAS_FacilityMap_Data/FeatureServer/0` (item `4254d2f81e5241cc8ba5883b63ae397c`, owner `UAS_FAA`; FAA org, same quota as the airspace services — see "ArcGIS Online quota").
 - **Do not use** `FAA_UAS_FacilityMap_Data_V5` (the layer queried until v1.3.34; frozen at `MAP_EFF` 10/6/2022), `_Primary` / `_Secondary` (1/26/2023), or the `_Test` / `_AppTest` / `_Dev` / `_UUID` variants.
-- **Used by:** not used yet (planned, chunk 10). The rules `AIR-UASFM-001/002/003` exist but get no data (`uasFacilityMapMaxAltitudeFt = null`).
+- **Used by:** `LiveUasFacilityMapRepository` (wrapped by `CachingUasFacilityMapRepository`) → `UasfmGrid` → `UasFacilityMapRules` and the map's `UasfmGridOverlay` (chunk 10).
 
 | Fact | Status |
 |---|---|
@@ -156,6 +156,13 @@ Where official documentation and observation disagree, both are kept.
 | LAANC (FAA LAANC CONOPS and LAANC page, via search excerpts): at or below the grid ceiling is automatically approved; above it up to 400 ft, Part 107 needs further coordination, filed at least 72 h before the start; altitudes are in 50 ft steps from 0 to 400 ft AGL (JO 7400.2). | ⚠️ search excerpts only — faa.gov returns HTTP 403 to automated fetches (2026-11-28) |
 | `_Enabled` codes: `107-AA` = Part 107 automatic approval, `107-FC` = Part 107 further coordination, `44809-AA` = recreational (49 USC 44809) automatic approval. The LAANC performance rules v9 also define a `44809-FC` value, which no cell uses. | ⚠️ inferred from the data and search excerpts; not read in the official rules |
 | Disagreement: the LAANC CONOPS says further coordination is for Part 107 only; the v9 performance rules list `44809-FC`. The data (no `44809-FC`) matches the CONOPS. | ⚠️ unresolved |
+| App query (0.55° lat box, `returnGeometry=false`, 35 fields, 2,000 per page): KSAN area 2,096 cells in 2 pages, ~1 s on the JVM; National City (32.679, −117.079) 2,005 cells; KLAX (33.955, −118.395) 4,050 cells (3 pages) on the emulator. | ✅ 2026-11-28 |
+| Emulator end-to-end: 32.67917, −117.07918 → 200 ft KSAN cell with LAANC (CAUTION "LAANC up to 200 ft (KSAN)"); 33.955, −118.395 → 0 ft KLAX cell, LAANC 0 (NO-GO "0 ft LAANC grid (KLAX)"). Map cells line up with the launch pin and the FAA values. | ✅ 2026-11-28 |
+
+### How the app interprets these fields (chunk 10, next release)
+- Owner rules (2026-11-28): launch cell ceiling > 0 → CAUTION "Get LAANC authorization up to X ft from <airport>" (`AIR-UASFM-001`); if no facility offers LAANC for the cell, same CAUTION through FAADroneZone (`AIR-UASFM-003`); ceiling 0 → NO-GO (`AIR-UASFM-002`); grid not loaded → CAUTION "LAANC grid unverified" (`AIR-UASFM-004`), only when the launch point is in B/C/D/E-surface; outside every cell → no rule. The planned altitude does not change the status.
+- A cell counts as "LAANC available" when any of its facilities has `APTn_LAANC` = 1. At 0 ft the map card says "no automatic approval at 0 ft" (automatic approval is up to the ceiling, so it authorizes nothing there).
+- Cache: a snapshot fetched < 24 h ago whose box still surrounds the point (≥ 0.45° inside its edge) is used without a network call; after a live failure, snapshots up to 56 days old (one FAA cycle) are used. Both are marked cached.
 
 ## Open-Meteo Elevation API
 

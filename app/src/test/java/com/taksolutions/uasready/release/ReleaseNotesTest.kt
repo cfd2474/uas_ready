@@ -10,7 +10,8 @@ class ReleaseNotesTest {
 
     // Unit tests run with the app module as working directory.
     private val root = File("..")
-    private val notes = File(root, "docs/RELEASE_NOTES.md").readText()
+    // core.autocrlf=true checks the file out with CRLF; normalise so the patterns and the 500-char count see LF only.
+    private val notes = File(root, "docs/RELEASE_NOTES.md").readText().replace("\r\n", "\n")
     private val versionName = Properties().apply { File(root, "version.properties").inputStream().use { load(it) } }
         .getProperty("VERSION_NAME").trim()
 

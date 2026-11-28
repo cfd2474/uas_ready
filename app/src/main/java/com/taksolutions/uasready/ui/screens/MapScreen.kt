@@ -28,6 +28,9 @@ import com.taksolutions.uasready.domain.model.AirspaceZone
 import com.taksolutions.uasready.domain.model.AirspaceZoneType
 import com.taksolutions.uasready.ui.map.BitmapMarkerIcons
 import com.taksolutions.uasready.ui.map.MapOverlayController
+import com.taksolutions.uasready.ui.map.UasfmGridOverlay
+import com.taksolutions.uasready.ui.map.UasfmGridStyle
+import com.taksolutions.uasready.ui.presentation.UasfmText
 import com.taksolutions.uasready.ui.presentation.AirspaceInspector
 import com.taksolutions.uasready.ui.presentation.OverviewCardText
 import com.taksolutions.uasready.ui.theme.*
@@ -48,7 +51,8 @@ enum class BasemapType(val displayName: String) {
 data class AirspaceInspection(
     val point: GeoPoint,
     val zones: List<AirspaceZone>,
-    val warningZones: List<AirportWarningZone> = emptyList()
+    val warningZones: List<AirportWarningZone> = emptyList(),
+    val uasfmCell: com.taksolutions.uasready.domain.model.UasfmCell? = null
 )
 
 // Google Street NO-POIs
@@ -121,6 +125,9 @@ fun MapScreen(
     var selectedAirport by remember { mutableStateOf<AirportCtafResult?>(null) }
     var showAirportsLayer by remember { mutableStateOf(true) }
     var showAirportWarningZones by remember { mutableStateOf(true) }
+    // LAANC grid: on by default, but the overlay draws it only when cells are legible (owner, 2026-11-28).
+    var showUasfmGrid by remember { mutableStateOf(true) }
+    var uasfmLegible by remember { mutableStateOf(false) }
     var shouldRecenterMap by remember { mutableStateOf(false) }
     var mapViewRef by remember { mutableStateOf<MapView?>(null) }
 
@@ -144,9 +151,10 @@ fun MapScreen(
     val currentOnMapTap by rememberUpdatedState { p: GeoPoint ->
         selectedAirport = null
         val hits = AirspaceInspector.inspect(
-            p.latitude, p.longitude, liveAirspaceZones, enabledZoneTypes, uiState.airportWarningZones, showAirportWarningZones
+            p.latitude, p.longitude, liveAirspaceZones, enabledZoneTypes, uiState.airportWarningZones, showAirportWarningZones,
+            uiState.uasfmGrid, showUasfmGrid && uasfmLegible
         )
-        inspectionResult = AirspaceInspection(p, hits.zones, hits.warningZones)
+        inspectionResult = AirspaceInspection(p, hits.zones, hits.warningZones, hits.uasfmCell)
     }
     val currentOnAirportTap by rememberUpdatedState { airport: AirportCtafResult ->
         inspectionResult = null
@@ -173,7 +181,11 @@ fun MapScreen(
                         mapView = this,
                         markerIcons = BitmapMarkerIcons(context),
                         onMapTap = { p -> currentOnMapTap(p) },
-                        onAirportTap = { airport -> currentOnAirportTap(airport) }
+                        onAirportTap = { airport -> currentOnAirportTap(airport) },
+                        // Legibility is reported from inside draw(); post so Compose state changes outside the draw pass.
+                        uasfmOverlay = UasfmGridOverlay(context.resources.displayMetrics.density) { legible ->
+                            post { uasfmLegible = legible }
+                        }
                     )
                     mapViewRef = this
                 }
@@ -195,6 +207,7 @@ fun MapScreen(
                 c.setWarningZones(uiState.airportWarningZones, showAirportWarningZones)
                 c.setAirspaceZones(liveAirspaceZones, enabledZoneTypes)
                 c.setAirports(uiState.nearbyAirports, showAirportsLayer)
+                c.setUasfmGrid(uiState.uasfmGrid, showUasfmGrid)
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -289,6 +302,24 @@ fun MapScreen(
             }
         }
 
+        // LAANC grid zoom hint: the layer is on but too small to read, so it is not drawn.
+        if (showUasfmGrid && uiState.uasfmGrid != null && !uasfmLegible) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 36.dp),
+                shape = RoundedCornerShape(6.dp),
+                color = AviationDarkCard.copy(alpha = 0.92f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AviationDarkBorder)
+            ) {
+                Text(
+                    text = "Zoom in to see the LAANC grid",
+                    style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Medium),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+
         // Left-Center Vertical Zoom Controls (DJI RC Pro Enterprise Glove-Friendly Touch Targets)
         Surface(
             modifier = Modifier
@@ -334,7 +365,8 @@ fun MapScreen(
             Card(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 46.dp, end = 8.dp)
+                    // Bottom margin as the other map cards: stop above the location bar and scroll inside.
+                    .padding(top = 46.dp, end = 8.dp, bottom = 54.dp)
                     .widthIn(max = 260.dp)
                     .verticalScroll(rememberScrollState()),
                 colors = CardDefaults.cardColors(containerColor = AviationDarkCard.copy(alpha = 0.98f)),
@@ -422,6 +454,16 @@ fun MapScreen(
                         enabled = showAirportWarningZones,
                         onToggle = { showAirportWarningZones = it }
                     )
+
+                    HorizontalDivider(color = AviationDarkBorder, thickness = 0.5.dp, modifier = Modifier.padding(vertical = 2.dp))
+
+                    AirspaceLayerToggleRow(
+                        name = "LAANC Grid (UAS Facility Map)",
+                        color = Color(0xFF000000.toInt() or UasfmGridStyle.rgb(400, true)),
+                        enabled = showUasfmGrid,
+                        onToggle = { showUasfmGrid = it }
+                    )
+                    UasfmLegendKey(effectiveDate = uiState.uasfmGrid?.snapshot?.effectiveDate)
                 }
             }
         }
@@ -548,7 +590,7 @@ fun MapScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Default.Info, contentDescription = null, tint = AviationAccent, modifier = Modifier.size(13.dp))
-                            val totalLayers = inspect.zones.size + inspect.warningZones.size
+                            val totalLayers = inspect.zones.size + inspect.warningZones.size + (if (inspect.uasfmCell != null) 1 else 0)
                             Text(
                                 text = if (totalLayers > 0) "AIRSPACE & WARNING ZONES ($totalLayers LAYERS)" else "UNCONTROLLED AIRSPACE",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 10.sp)
@@ -568,7 +610,7 @@ fun MapScreen(
 
                     HorizontalDivider(color = AviationDarkBorder, thickness = 0.5.dp, modifier = Modifier.padding(vertical = 3.dp))
 
-                    if (inspect.zones.isEmpty() && inspect.warningZones.isEmpty()) {
+                    if (inspect.zones.isEmpty() && inspect.warningZones.isEmpty() && inspect.uasfmCell == null) {
                         Row(
                             modifier = Modifier.padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -585,6 +627,9 @@ fun MapScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
+                            inspect.uasfmCell?.let { cell ->
+                                item { UasfmInspectionRow(cell, uiState.uasfmGrid?.snapshot?.effectiveDate) }
+                            }
                             items(inspect.zones) { zone ->
                                 val (badgeColor, badgeText) = when (zone.type) {
                                     AirspaceZoneType.RESTRICTED_ZONE -> Pair(SafetyNoGo, "RESTRICTED / TFR")
@@ -827,5 +872,66 @@ private fun AirspaceLayerToggleRow(
             ),
             modifier = Modifier.size(22.dp)
         )
+    }
+}
+
+/** Colour key of the LAANC grid layer, from [UasfmGridStyle.bands]. */
+@Composable
+private fun UasfmLegendKey(effectiveDate: String?) {
+    Column(modifier = Modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        UasfmGridStyle.bands.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { band ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Box(modifier = Modifier.size(8.dp).background(Color(0xFF000000.toInt() or band.rgb)))
+                        Text(band.label, style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary, fontSize = 8.sp))
+                    }
+                }
+            }
+        }
+        Text(
+            text = "Ceiling ft AGL • shown when zoomed in" + (effectiveDate?.let { " • FAA eff. $it" } ?: ""),
+            style = MaterialTheme.typography.labelSmall.copy(color = TextSecondary, fontSize = 7.5.sp)
+        )
+    }
+}
+
+/** Inspection-card row for a tapped LAANC grid cell. */
+@Composable
+private fun UasfmInspectionRow(cell: com.taksolutions.uasready.domain.model.UasfmCell, effectiveDate: String?) {
+    val color = Color(0xFF000000.toInt() or UasfmGridStyle.rgb(cell.ceilingFt, cell.laancAvailable))
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = AviationDarkSurface,
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, color.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "LAANC grid: ${UasfmText.ceilingText(cell)}",
+                        style = MaterialTheme.typography.bodySmall.copy(color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 9.5.sp)
+                    )
+                    Surface(shape = RoundedCornerShape(2.dp), color = color.copy(alpha = 0.15f)) {
+                        Text(
+                            text = "UAS FACILITY MAP",
+                            style = MaterialTheme.typography.labelSmall.copy(color = color, fontSize = 7.5.sp, fontWeight = FontWeight.Bold),
+                            modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+                Text(UasfmText.facilitiesText(cell), style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary, fontSize = 8.5.sp))
+                Text(UasfmText.laancOptions(cell), style = MaterialTheme.typography.bodySmall.copy(color = color, fontSize = 8.sp, fontWeight = FontWeight.Medium))
+                effectiveDate?.let {
+                    Text("FAA facility map effective $it", style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary, fontSize = 8.sp))
+                }
+            }
+        }
     }
 }

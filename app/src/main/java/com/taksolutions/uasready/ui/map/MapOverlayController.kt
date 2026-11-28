@@ -5,6 +5,7 @@ import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import android.util.Log
 import com.taksolutions.uasready.data.repository.AirportCtafResult
+import com.taksolutions.uasready.domain.geo.UasfmGrid
 import com.taksolutions.uasready.domain.model.AirportWarningZone
 import com.taksolutions.uasready.domain.model.AirspaceZone
 import com.taksolutions.uasready.domain.model.AirspaceZoneType
@@ -29,7 +30,8 @@ class MapOverlayController(
     private val mapView: MapView,
     private val markerIcons: MarkerIconFactory,
     private val onMapTap: (GeoPoint) -> Unit,
-    private val onAirportTap: (AirportCtafResult) -> Unit
+    private val onAirportTap: (AirportCtafResult) -> Unit,
+    private val uasfmOverlay: UasfmGridOverlay
 ) {
     private val polygonTap = Polygon.OnClickListener { _, _, point -> onMapTap(point); true }
 
@@ -53,6 +55,7 @@ class MapOverlayController(
     private var warningKey: Any? = UNSET
     private var zoneKey: Any? = UNSET
     private var airportKey: Any? = UNSET
+    private var uasfmKey: Any? = UNSET
 
     init {
         assemble()
@@ -119,6 +122,16 @@ class MapOverlayController(
         assemble()
     }
 
+    /** The LAANC grid draws itself each frame (only visible, legible cells), so a change costs no rebuild. */
+    fun setUasfmGrid(grid: UasfmGrid?, visible: Boolean) {
+        val key = Pair(grid, visible)
+        if (key == uasfmKey) return
+        uasfmKey = key
+        uasfmOverlay.grid = grid
+        uasfmOverlay.isEnabled = visible
+        mapView.postInvalidate()
+    }
+
     fun setAirports(airports: List<AirportCtafResult>, visible: Boolean) {
         val key = Key(airports, visible)
         if (key == airportKey) return
@@ -139,12 +152,13 @@ class MapOverlayController(
         assemble()
     }
 
-    /** Fixed order, bottom to top: tap receiver, warning zones, airspace, airports, launch pin. */
+    /** Fixed order, bottom to top: tap receiver, warning zones, LAANC grid, airspace, airports, launch pin. */
     private fun assemble() {
         val overlays = mapView.overlays
         overlays.clear()
         overlays.add(eventsOverlay)
         overlays.addAll(warningLayer)
+        overlays.add(uasfmOverlay)
         overlays.addAll(zoneLayer)
         overlays.addAll(airportLayer)
         overlays.add(userMarker)

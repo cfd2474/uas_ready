@@ -69,10 +69,10 @@ object ScenarioSimulator {
         val defaultAirspace = AirspaceInfo(
             primaryClass = AirspaceClass.CLASS_G,
             controlledAirspaceAuthorizationRequired = false,
-            uasFacilityMapMaxAltitudeFt = 400.0,
             activeTfrs = emptyList(),
             tfrDataSourced = true, // Drill scenarios define TFR state explicitly
             securityAirspaceSourced = true, // ...and national-security state (none unless a drill adds it)
+            uasFacilityMapSourced = true, // ...and the LAANC grid (Class G default: outside every grid)
             timestampEpochMs = now,
             sourceName = "Simulated FAA Airspace"
         )
@@ -166,7 +166,14 @@ object ScenarioSimulator {
                 val airspace = defaultAirspace.copy(
                     primaryClass = AirspaceClass.CLASS_B,
                     controlledAirspaceAuthorizationRequired = true,
-                    uasFacilityMapMaxAltitudeFt = 0.0
+                    controlledClass = AirspaceClass.CLASS_B,
+                    uasFacilityMapSourced = true,
+                    uasFacilityMapCell = UasfmCell(
+                        latIndex = 0, lonIndex = 0, ceilingFt = 0,
+                        facilities = listOf(UasfmFacility("SIM", "KSIM", "Simulated Intl", laancAvailable = true, laancCapabilities = listOf("107-AA", "107-FC", "44809-AA"))),
+                        airspaceClasses = listOf("B")
+                    ),
+                    uasFacilityMapEffectiveDate = "Simulated"
                 )
                 AssessmentContext(
                     aircraft = aircraft,

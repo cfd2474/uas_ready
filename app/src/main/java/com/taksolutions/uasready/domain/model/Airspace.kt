@@ -103,7 +103,15 @@ data class NoticeToAirmen(
 data class AirspaceInfo(
     val primaryClass: AirspaceClass = AirspaceClass.CLASS_G,
     val controlledAirspaceAuthorizationRequired: Boolean = false,
-    val uasFacilityMapMaxAltitudeFt: Double? = null, // Max auto-approved LAANC ceiling (0 - 400 ft)
+    /**
+     * True only when the FAA UAS Facility Map was loaded for an area covering the launch point.
+     * When false, a null [uasFacilityMapCell] means "not checked", NOT "outside every grid".
+     */
+    val uasFacilityMapSourced: Boolean = false,
+    /** The UAS Facility Map (LAANC grid) cell containing the launch point; null = outside every grid (when sourced). */
+    val uasFacilityMapCell: UasfmCell? = null,
+    /** FAA `MAP_EFF` of the facility map data, e.g. "11/26/2026". */
+    val uasFacilityMapEffectiveDate: String? = null,
     val activeTfrs: List<TemporaryFlightRestriction> = emptyList(),
     /**
      * True only when [activeTfrs] came from an authoritative TFR source. When false, an empty

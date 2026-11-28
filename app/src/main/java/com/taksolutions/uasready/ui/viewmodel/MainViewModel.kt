@@ -51,7 +51,9 @@ data class MainUiState(
     val telemetryFreshness: TelemetryFreshness? = null,
     val spaceWeather: SpaceWeather? = null,
     val nearbyAirports: List<AirportCtafResult> = emptyList(),
-    val airportWarningZones: List<AirportWarningZone> = emptyList()
+    val airportWarningZones: List<AirportWarningZone> = emptyList(),
+    /** UAS Facility Map (LAANC grid) around the launch point for the map layer; null until loaded. */
+    val uasfmGrid: com.taksolutions.uasready.domain.geo.UasfmGrid? = null
 )
 
 class MainViewModel @JvmOverloads constructor(
@@ -74,6 +76,10 @@ class MainViewModel @JvmOverloads constructor(
     private val securityRepo: SecurityAirspaceRepository = LiveSecurityAirspaceRepository(),
     private val securityEvaluator: com.taksolutions.uasready.domain.engine.SecurityAirspaceEvaluator =
         com.taksolutions.uasready.domain.engine.SecurityAirspaceEvaluator(),
+    private val uasfmRepo: UasFacilityMapRepository = CachingUasFacilityMapRepository(
+        delegate = LiveUasFacilityMapRepository(),
+        store = FileUasfmSnapshotStore(java.io.File(application.filesDir, "uasfm_cache.json"))
+    ),
     private val aircraftRepo: AircraftRepository = PersistentAircraftRepository(application),
     private val pilotRepo: PilotRepository = PersistentPilotRepository(SharedPreferencesPilotAuthorityStore(application)),
     private val assessmentEngine: AssessmentEngine = AssessmentEngine(),
@@ -116,7 +122,8 @@ class MainViewModel @JvmOverloads constructor(
         val airspace: Result<AirspaceSnapshot>,
         val terrain: Result<TerrainObstructionProfile>,
         val tfr: Result<TfrSnapshot>,
-        val security: Result<SecurityAirspaceSnapshot>
+        val security: Result<SecurityAirspaceSnapshot>,
+        val uasfm: Result<com.taksolutions.uasready.domain.model.UasfmSnapshot>
     )
 
     /** CTAF spatial scan + SQLite warning-zone query. Disk/CPU bound, so never on the main thread. */
@@ -237,7 +244,8 @@ class MainViewModel @JvmOverloads constructor(
                 val terrain = async { terrainRepo.getTerrainProfile(lat, lon) }
                 val tfr = async { tfrRepo.getTfrSnapshot() }
                 val security = async { securityRepo.getSecurityAirspace(lat, lon) }
-                FetchedTelemetry(weather.await(), space.await(), airspaceAsync.await(), terrain.await(), tfr.await(), security.await())
+                val uasfm = async { uasfmRepo.getFacilityMap(lat, lon) }
+                FetchedTelemetry(weather.await(), space.await(), airspaceAsync.await(), terrain.await(), tfr.await(), security.await(), uasfm.await())
             }
             val weatherResult = fetched.weather
             val spaceResult = fetched.space
@@ -281,9 +289,24 @@ class MainViewModel @JvmOverloads constructor(
                 if (security == null) Log.w(TAG, "National security unverified: ${fetched.security.exceptionOrNull()?.message}")
                 classified
             }
+            // LAANC grid: only a snapshot whose box covers the launch point may set uasFacilityMapSourced.
+            val uasfmGrid = fetched.uasfm.getOrNull()?.let { com.taksolutions.uasready.domain.geo.UasfmGrid(it) }
+            val classifiedWithGrid = if (classifiedWithSecurity != null && uasfmGrid != null && uasfmGrid.covers(lat, lon)) {
+                val cell = uasfmGrid.cellAt(lat, lon)
+                Log.i(TAG, "UAS Facility Map evaluated: cells=${uasfmGrid.cellCount} cached=${uasfmGrid.snapshot.isCached} " +
+                    "effective=${uasfmGrid.snapshot.effectiveDate} launchCell=${cell?.let { "${it.ceilingFt} ft laanc=${it.laancAvailable} ${it.facilities.map { f -> f.displayId }}" } ?: "none"}")
+                classifiedWithSecurity.copy(
+                    uasFacilityMapSourced = true,
+                    uasFacilityMapCell = cell,
+                    uasFacilityMapEffectiveDate = uasfmGrid.snapshot.effectiveDate
+                )
+            } else {
+                if (uasfmGrid == null) Log.w(TAG, "UAS Facility Map unverified: ${fetched.uasfm.exceptionOrNull()?.message}")
+                classifiedWithSecurity
+            }
             // TFRs: only an answer from the live FAA feed may set tfrDataSourced.
             val tfrSnapshot = fetched.tfr.getOrNull()
-            val airspace = if (classifiedWithSecurity != null && tfrSnapshot != null) {
+            val airspace = if (classifiedWithGrid != null && tfrSnapshot != null) {
                 val tfr = tfrEvaluator.evaluate(
                     snapshot = tfrSnapshot,
                     latitude = lat,
@@ -296,17 +319,17 @@ class MainViewModel @JvmOverloads constructor(
                 )
                 Log.i(TAG, "TFRs evaluated: active=${tfr.active.map { it.id }} scheduled=${tfr.scheduledOutsideWindow.map { it.id }} " +
                     "unmappedRegional=${tfr.unmappedRegional.map { it.id }} nationwide=${tfr.unmappedNationwideCount} mapZones=${tfr.mapZones.size} state=${state.currentLocation.stateCode}")
-                classifiedWithSecurity.copy(
+                classifiedWithGrid.copy(
                     activeTfrs = tfr.active,
                     tfrDataSourced = true,
                     scheduledTfrsOutsideWindow = tfr.scheduledOutsideWindow,
                     unmappedRegionalTfrs = tfr.unmappedRegional,
                     unmappedNationwideTfrCount = tfr.unmappedNationwideCount,
-                    zones = classifiedWithSecurity.zones + tfr.mapZones
+                    zones = classifiedWithGrid.zones + tfr.mapZones
                 )
             } else {
                 if (tfrSnapshot == null) Log.w(TAG, "TFRs unverified: ${fetched.tfr.exceptionOrNull()?.message}")
-                classifiedWithSecurity
+                classifiedWithGrid
             }
             if (airspace != null) {
                 Log.i(TAG, "Airspace classified: primary=${airspace.primaryClass} auth=${airspace.controlledAirspaceAuthorizationRequired} " +
@@ -331,7 +354,8 @@ class MainViewModel @JvmOverloads constructor(
                     airspace != null && !airspace.isStale, // cached airspace is not live
                     terrainResult.isSuccess,
                     fetched.tfr.isSuccess,
-                    fetched.security.isSuccess
+                    fetched.security.isSuccess,
+                    fetched.uasfm.isSuccess
                 )
             )
 
@@ -359,6 +383,7 @@ class MainViewModel @JvmOverloads constructor(
                     weatherObservation = weatherPair?.first,
                     weatherForecast = weatherPair?.second,
                     airspaceInfo = airspace,
+                    uasfmGrid = uasfmGrid ?: it.uasfmGrid?.takeIf { g -> g.covers(lat, lon) },
                     estimatedGnss = gnss,
                     spaceWeather = spaceWeather,
                     telemetryFreshness = freshness,

@@ -19,6 +19,9 @@ object AirspaceCardText {
         val dcFrz = rule("AIR-DC-001")
         val dcSfra = rule("AIR-DC-002")
         val nsNearby = rule("AIR-NSUAS-004")
+        val uasfmRules = rules.filter { it.ruleId.startsWith("AIR-UASFM") }
+        val gridCell = airspace?.uasFacilityMapCell
+        val gridAirport = gridCell?.facilities?.firstOrNull()?.displayId
 
         val classText = when (airspace?.primaryClass) {
             AirspaceClass.CLASS_B -> "Class B"
@@ -55,16 +58,20 @@ object AirspaceCardText {
             tfrWorst == AssessmentStatus.NO_GO -> "Flight Restricted / Prohibited"
             airspace.specialUseType == SpecialUseType.PROHIBITED -> "No flight without agency authorization"
             airspace.specialUseType == SpecialUseType.RESTRICTED -> "Contact controlling agency"
+            rule("AIR-UASFM-002") != null -> "0 ft LAANC grid${gridAirport?.let { " ($it)" }.orEmpty()}"
             nsNearby != null -> "No-drone zone within 1 NM"
             dcSfra != null -> "Follow NOTAM 5/7224 rules"
             airspace.tfrDataSourced && tfrWorst == AssessmentStatus.CAUTION -> "Read TFR NOTAM before flight"
+            rule("AIR-UASFM-001") != null && gridCell != null -> "LAANC up to ${gridCell.ceilingFt} ft${gridAirport?.let { " ($it)" }.orEmpty()}"
+            rule("AIR-UASFM-003") != null && gridCell != null -> "Authorization up to ${gridCell.ceilingFt} ft (FAADroneZone)"
+            rule("AIR-UASFM-004") != null -> "LAANC grid unverified"
             ctrlRule?.status == AssessmentStatus.CAUTION -> "LAANC Approval Required"
             !airspace.securityAirspaceSourced -> "No-drone zones unverified"
             airspace.tfrDataSourced -> "No flight restrictions"
             else -> "Check TFRs before flight"
         }
 
-        val status = (listOfNotNull(category?.status, ctrlRule?.status, tfrWorst) + securityRules.map { it.status })
+        val status = (listOfNotNull(category?.status, ctrlRule?.status, tfrWorst) + securityRules.map { it.status } + uasfmRules.map { it.status })
             .maxByOrNull { it.priority } ?: category?.status
         return AirspaceCard(CardText(primary, secondary), status)
     }

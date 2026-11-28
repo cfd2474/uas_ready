@@ -33,6 +33,35 @@ class ArcGisQueryClient(
 
     /** GET [url] and parse the body. Throws on any transport, HTTP, ArcGIS, truncation or parse failure. */
     fun fetchJson(url: String, label: String): JSONObject {
+        val json = request(url, label)
+        // A truncated result would silently drop restrictions; treat it as a failure.
+        if (isTruncated(json)) throw IOException("$label result truncated (exceededTransferLimit)")
+        return json
+    }
+
+    /**
+     * All features of a query, fetched page by page. [queryUrl] must not contain `resultOffset` /
+     * `resultRecordCount` and must order by a unique field (e.g. `orderByFields=OBJECTID`) so pages
+     * neither overlap nor skip. Here `exceededTransferLimit` means "more pages", not truncation.
+     * More than [maxPages] pages is a failure rather than a partial answer.
+     */
+    suspend fun fetchAllFeatures(queryUrl: String, label: String, pageSize: Int, maxPages: Int): List<JSONObject> {
+        val features = mutableListOf<JSONObject>()
+        for (page in 0 until maxPages) {
+            val json = retryOnQuota { request("$queryUrl&resultOffset=${page * pageSize}&resultRecordCount=$pageSize", "$label (page ${page + 1})") }
+            val array = json.optJSONArray("features") ?: JSONArray()
+            for (i in 0 until array.length()) array.optJSONObject(i)?.let(features::add)
+            if (!isTruncated(json)) return features
+        }
+        throw IOException("$label: more than $maxPages pages of $pageSize features")
+    }
+
+    private fun isTruncated(json: JSONObject): Boolean =
+        json.optBoolean("exceededTransferLimit", false) ||
+            json.optJSONObject("properties")?.optBoolean("exceededTransferLimit", false) == true
+
+    /** GET and parse; throws on transport, HTTP, ArcGIS error or missing features. Does not judge truncation. */
+    private fun request(url: String, label: String): JSONObject {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = timeoutMs
@@ -52,10 +81,6 @@ class ArcGisQueryClient(
                 throw IOException(message)
             }
             if (!json.has("features")) throw IOException("$label response has no features array")
-            // A truncated result would silently drop restrictions; treat it as a failure.
-            val truncated = json.optBoolean("exceededTransferLimit", false) ||
-                json.optJSONObject("properties")?.optBoolean("exceededTransferLimit", false) == true
-            if (truncated) throw IOException("$label result truncated (exceededTransferLimit)")
             return json
         } finally {
             conn.disconnect()

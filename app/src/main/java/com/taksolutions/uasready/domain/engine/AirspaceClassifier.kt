@@ -39,7 +39,6 @@ class AirspaceClassifier {
         return AirspaceInfo(
             primaryClass = primaryClass,
             controlledAirspaceAuthorizationRequired = controlledClass != null || specialUse != null,
-            uasFacilityMapMaxAltitudeFt = null,
             activeTfrs = emptyList(),
             tfrDataSourced = false,
             zones = relevant,
