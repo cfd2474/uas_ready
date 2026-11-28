@@ -136,6 +136,27 @@ Where official documentation and observation disagree, both are kept.
 - **CAUTION** (`AIR-NSUAS-002`): either query failed. Not cached: these restrictions change at short notice.
 - The border notices and 5/7224 are evaluated through these layers, so they no longer give the statewide "TFR without mapped boundary" caution while the layers answer. If the layers fail, that caution returns, matched on the states in the NOTAM text (plus MD/VA for 5/7224).
 
+## FAA UAS Facility Maps (UASFM / LAANC grid) — ArcGIS FeatureServer
+
+- **Endpoint (current):** `https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/FAA_UAS_FacilityMap_Data/FeatureServer/0` (item `4254d2f81e5241cc8ba5883b63ae397c`, owner `UAS_FAA`; FAA org, same quota as the airspace services — see "ArcGIS Online quota").
+- **Do not use** `FAA_UAS_FacilityMap_Data_V5` (the layer queried until v1.3.34; frozen at `MAP_EFF` 10/6/2022), `_Primary` / `_Secondary` (1/26/2023), or the `_Test` / `_AppTest` / `_Dev` / `_UUID` variants.
+- **Used by:** not used yet (planned, chunk 10). The rules `AIR-UASFM-001/002/003` exist but get no data (`uasFacilityMapMaxAltitudeFt = null`).
+
+| Fact | Status |
+|---|---|
+| 380,999 polygons, all `MAP_EFF` = 11/26/2026; layer and item last edited 2026-11-27/28 (follows the FAA 56-day cycle). `maxRecordCount` 2000; JSON, GeoJSON and PBF; pagination supported. | ✅ 2026-11-28 |
+| Fields: `OBJECTID, CEILING (int), UNIT, MAP_EFF, LAST_EDIT, LATITUDE, LONGITUDE, GLOBALID, ARPT_COUNT, APT1..5_FAAID / _ICAO / _NAME / _LAANC (0/1) / _Enabled (text), AIRS_COUNT, AIRSPACE_1..5, REGION, Shape__*`. `UNIT` is always `Feet`. | ✅ 2026-11-28 |
+| `CEILING` values: 0, 50, 100, …, 400 only (counts: 400 176,593; 0 70,826; 200 57,149; 100 39,695; 300 20,041; 50 7,543; 150 4,639; 250 3,551; 350 962). | ✅ 2026-11-28 |
+| **Every cell is an axis-aligned 1/120° × 1/120° square (30″ × 30″).** `Shape__Area_2` min/max 6.9444459e-5 / 6.9444481e-5 deg² (expected 6.9444444e-5), perimeter 0.0333333 deg. `LATITUDE`/`LONGITUDE` are the cell centre (KSAN cell: ring −117.175015…−117.166681 / 32.725005…32.733339, centre −117.170848 / 32.729172). So the grid can be rebuilt from centres: query with `returnGeometry=false`. | ✅ 2026-11-28 |
+| `ARPT_COUNT`: 1 → 377,350 cells, 2 → 2,957, 3 → 692 (none with 4–5). Each airport slot has its own `_LAANC` flag and `_Enabled` list. | ✅ 2026-11-28 |
+| `APT1_LAANC`: 1 → 342,019, 0 → 38,980. `APT1_Enabled`: `107-AA,107-FC,44809-AA` 340,373; empty 38,980 (= the LAANC 0 cells); `107-AA,44809-AA` 1,644; `107-AA,107-FC` 2. LAANC 0 occurs at every ceiling, not just 0 ft; largest LAANC-0 facilities include KAOO, PABI, PACD, KLAS, KGUS, KCVS. | ✅ 2026-11-28 |
+| Volume: cells intersecting a ±0.0833° / ±0.1667° / ±0.5° box — KSAN 393 / 1,025 / 2,005; KLAX 398 / 1,229 / 3,345. | ✅ 2026-11-28 |
+| Sample: 32.73, −117.17 (KSAN, Class B) → `CEILING` 0, `APT1_LAANC` 0, `AIRSPACE_1` `B`, `LAST_EDIT` 12/7/2017. | ✅ 2026-11-28 |
+| Meaning (FAA item text): the maps show the AGL altitudes at which Part 107 operations can be authorized in the surface areas of controlled airspace; requests above them need a lengthy coordination process; "not updated in real time … reliance … constitutes neither FAA authorization to operate nor evidence of compliance". | ✅ 2026-11-28 (item description) |
+| LAANC (FAA LAANC CONOPS and LAANC page, via search excerpts): at or below the grid ceiling is automatically approved; above it up to 400 ft, Part 107 needs further coordination, filed at least 72 h before the start; altitudes are in 50 ft steps from 0 to 400 ft AGL (JO 7400.2). | ⚠️ search excerpts only — faa.gov returns HTTP 403 to automated fetches (2026-11-28) |
+| `_Enabled` codes: `107-AA` = Part 107 automatic approval, `107-FC` = Part 107 further coordination, `44809-AA` = recreational (49 USC 44809) automatic approval. The LAANC performance rules v9 also define a `44809-FC` value, which no cell uses. | ⚠️ inferred from the data and search excerpts; not read in the official rules |
+| Disagreement: the LAANC CONOPS says further coordination is for Part 107 only; the v9 performance rules list `44809-FC`. The data (no `44809-FC`) matches the CONOPS. | ⚠️ unresolved |
+
 ## Open-Meteo Elevation API
 
 - **Endpoint:** `https://api.open-meteo.com/v1/elevation?latitude=..&longitude=..` (up to 100 coordinates per call, metres)

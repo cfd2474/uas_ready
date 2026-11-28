@@ -65,6 +65,16 @@ Owner: "If there are no secrets, disregard the request to make a mirror repo." S
 - GitHub `main` is still `1ce25bb` (pre-rewrite) until the owner force-pushes `main`.
 - Release channels: with no `dev`, releases go straight to `main`.
 
+### Chunk 10 — UAS Facility Map (LAANC grid) layer (owner requested 2026-11-28) — PLANNED, awaiting approval
+Research done (see `docs/PLATFORM_REFERENCE.md` → "FAA UAS Facility Maps"): current layer `FAA_UAS_FacilityMap_Data` (381k cells, effective 11/26/2026); the V5 layer Gemini used is frozen at 2022. Cells are uniform 30-arc-second squares, so they can be rebuilt from their centres (no geometry download). A 30 NM area is about 2,000–3,350 cells.
+1. Data: `UasFacilityMapRepository` (interface + live) via `ArcGisQueryClient`: envelope around the launch point, `returnGeometry=false`, only the needed fields, paginated (2,000 per page), quota and truncation handling; cached with its effective date so the layer works offline in the field.
+2. Domain: `UasfmCell` / `UasfmGrid` (O(1) lookup of the cell at a point from the 1/120° index); launch-point cell into `AirspaceInfo` (ceiling, facility, LAANC availability and capabilities, effective date, sourced flag).
+3. Rules: rewrite `AIR-UASFM-*` by pilot authority. At or below the ceiling with LAANC: get LAANC authorization (caution, names the facility and ceiling). Above it: Part 107 further coordination at least 72 h ahead where `107-FC` is offered (caution), otherwise NO-GO; recreational cannot exceed the ceiling (NO-GO). LAANC not available: FAADroneZone. 0 ft: no automatic approval. Fetch failure: "unverified" caution, never GO.
+4. Map: custom osmdroid overlay that draws only the visible cells straight onto the canvas (no Polygon object per cell), coloured by ceiling, LAANC-unavailable cells marked, ceiling numbers shown when zoomed in; legend toggle and colour key; tapping a cell shows ceiling, facility, LAANC options and effective date in the inspection card.
+5. Tests: grid index maths (centres, edges), parser and pagination (MockWebServer), quota and truncation failures, rules matrix (authority × ceiling × LAANC × planned altitude), cache; opt-in live test (KSAN 0 ft / LAANC 0, a 400 ft cell).
+6. Emulator check: render, frame times with `map_bench.py` around LAX (about 3,300 cells), inspection, home card; update the platform reference.
+7. Update this file; STOP.
+
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
 - **Unknown ground elevation → treat MSL floors as possibly low** (over-report, never under-report) + `AIR-ELEV-001` caution. Rejected: falling back to GPS altitude (code defaults to 206 m when absent; unreliable).
