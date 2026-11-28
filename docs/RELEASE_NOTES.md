@@ -3,6 +3,20 @@
 Newest first. Each release has one `## vX.Y.Z — YYYY-MM-DD` section, written for pilots.
 `ReleaseNotesTest` fails if the newest section is not the version in `version.properties`.
 
+## v1.5.1 — 2026-11-28
+
+### Google Play "What's new" (≤ 500 characters)
+
+```
+• Keeps working when the FAA airspace service is overloaded: recent airspace is reused and the app retries automatically
+• "FAA service busy" instead of "Airspace unavailable" while it retries
+• National-security checks are kept for 24 h at your launch spot as a backup, shown as a caution, never as clear
+```
+
+### Improved
+- **Rides out FAA service overloads.** The FAA's airspace service is shared by every app that uses it and sometimes turns all requests away for minutes at a time. UASReady now reuses the class and special-use airspace it downloaded for your area in the last 24 hours instead of asking again, and when the FAA turns a request away it tries again automatically after a minute (up to three times). Meanwhile the Airspace card says "FAA service busy — Retrying automatically".
+- **National-security backup check.** UASReady always asks the FAA first. If it can't get an answer, it uses the national-security check made at the same launch spot within the last 24 hours. That result is shown as a caution with the time of the check, never as clear; if the check found a no-drone zone, it stays NO-GO.
+
 ## v1.5.0 — 2026-11-28
 
 ### Google Play "What's new" (≤ 500 characters)

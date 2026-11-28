@@ -6,7 +6,7 @@
 - **Target Platform**: Android 8.0+ (API 26+)
 - **Architecture**: Jetpack Compose + Clean Architecture + MVI/MVVM StateFlow + Deterministic Aviation Safety Engine
 - **Target Device Profile**: DJI RC Pro Enterprise (5.5" IPS 1920x1080, fixed landscape canvas 640 × 360 dp)
-- **Current Version**: `v1.5.0` (Build 59)
+- **Current Version**: `v1.5.1` (Build 60)
 - **Key Store (upload key)**: `D:\Code\ANDROID\APK Keys\UASReady-upload-2026-11-05.jks` (alias `upload`). `AppSign.jks` / `key0` retired 2026-11-05.
 - **Remote Repo**: `https://github.com/cfd2474/uas_ready.git` (public; renamed from `UAS_Ready`, which still redirects) (Branch: `main` only; `dev` deleted 2026-11-12)
 
@@ -124,6 +124,12 @@ Owner: "national-security should have 24hr cache". Design: fallback only (live f
 - Emulator (network off at the same point): log "Live national-security layers failed (Unable to resolve host …); using check from …"; report shows AIR-NSUAS-005 with "2 min ago". First attempt said "0 min ago": the age was measured against the airspace snapshot's time (cache-first makes that old) — fixed to use the evaluation time, test added.
 - Tests: 154 run, 0 fail, 9 skipped; new `SecurityAirspaceCacheTest` (7).
 - Not released (VERSION 1.5.0). Chunks 11 + 12 are ready for a v1.5.1 patch release.
+
+### Release v1.5.1 (owner "go", 2026-11-28) — DONE locally, not pushed
+- Chunks 11 + 12 (FAA quota resilience, national-security 24 h fallback cache). `version.properties` 1.5.1 / 60 (no BOM); release notes v1.5.1 (Play "What's new" 305 chars); tag `v1.5.1`.
+- `PRIVACY_POLICY.md`: offline cache paragraph now also covers national-security checks (launch-point coordinates, up to 24 h). Same "Last Updated" date (Nov 28 2026). Owner must republish it.
+- Artifacts: `bundle/UASReady-v1.5.1.aab` (SHA-256 ff4118e1…f97abae), `releases/current/UASReady-v1.5.1.apk` (35040d64…c6470f); versionCode 60 / 1.5.1, upload-key cert 27:D5:…:16:65. Release APK fresh install on the emulator: live airspace, national security, LAANC grid, no crash. Tests 154 / 0 fail / 9 skipped.
+- Not pushed; no GitHub release yet; the two MDM test devices still run 1.5.0.
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.

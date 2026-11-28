@@ -74,7 +74,7 @@ We do not disclose, sell, or transfer your information to third parties, except 
 ## 5. Data Retention & Storage
 
 - **Ephemeral Processing:** Live location telemetry used to calculate airspace intersections and weather is kept only in active device memory during your active session.
-- **Offline Airspace Cache:** So that airspace checks keep working without a connection, the App saves the FAA airspace and UAS Facility Map (LAANC grid) data it downloaded for your recent launch areas in its private storage on your device, together with the centre coordinates of each area. Airspace data is kept for up to 28 days and LAANC grid data for up to 56 days (one FAA publication cycle), then replaced. This cache never leaves your device.
+- **Offline Airspace Cache:** So that airspace checks keep working without a connection, the App saves the FAA airspace, UAS Facility Map (LAANC grid) and national-security restriction data it downloaded for your recent launch areas in its private storage on your device, together with the coordinates of each area or launch point. Airspace data is kept for up to 28 days, LAANC grid data for up to 56 days (one FAA publication cycle) and national-security checks for up to 24 hours, then replaced. This cache never leaves your device.
 - **Local On-Device Storage:** User preferences, selected aircraft, and operational checklist additions reside solely on your physical device.
 - **Data Deletion:** You may delete all application data and preferences at any time by clearing the App's storage via your Android device settings or by uninstalling the Application.
 
