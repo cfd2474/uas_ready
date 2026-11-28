@@ -1,7 +1,7 @@
 # Privacy Policy for UASReady
 
 **Effective Date:** September 4, 2026  
-**Last Updated:** November 5, 2026
+**Last Updated:** November 28, 2026
 
 This Privacy Policy describes how **Taktical Application and Knowledge Solutions, LLC** ("Company", "we", "us", or "our") collects, uses, processes, and protects your information when you use our mobile application, **UASReady** (the "Application" or "App"), available on the Google Play Store.
 
@@ -29,7 +29,7 @@ UASReady is a tactical preflight flight-readiness assessment tool for unmanned a
 ### A. Location Data (Precise and Approximate Location)
 - **Permissions Requested:** `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`.
 - **Purpose & Use:** The App accesses your device's geographical coordinates (latitude and longitude) solely to:
-  1. Determine local FAA airspace boundaries, controlled sectors (Class B/C/D/E), Special Use Airspace (SUA), and national-security UAS flight restrictions (including the Washington DC SFRA/FRZ) within a 30 nautical mile radius of your launch location, and check it against current FAA Temporary Flight Restrictions. The nationwide TFR list is downloaded without sending your location; the comparison happens on your device.
+  1. Determine local FAA airspace boundaries, controlled sectors (Class B/C/D/E), Special Use Airspace (SUA), and national-security UAS flight restrictions (including the Washington DC SFRA/FRZ), and FAA UAS Facility Map (LAANC grid) ceilings within a 30 nautical mile radius of your launch location, and check it against current FAA Temporary Flight Restrictions. The nationwide TFR list is downloaded without sending your location; the comparison happens on your device.
   2. Query localized surface meteorological data (wind speeds, gusts, temperature, precipitation, and cloud base ceiling).
   3. Calculate localized astronomical solar ephemeris (exact civil dawn, sunrise, sunset, and civil dusk for Part 107 daylight compliance).
   4. Identify the nearest manned airfield to resolve Common Traffic Advisory Frequencies (CTAF) and Tower frequencies.
@@ -74,6 +74,7 @@ We do not disclose, sell, or transfer your information to third parties, except 
 ## 5. Data Retention & Storage
 
 - **Ephemeral Processing:** Live location telemetry used to calculate airspace intersections and weather is kept only in active device memory during your active session.
+- **Offline Airspace Cache:** So that airspace checks keep working without a connection, the App saves the FAA airspace and UAS Facility Map (LAANC grid) data it downloaded for your recent launch areas in its private storage on your device, together with the centre coordinates of each area. Airspace data is kept for up to 28 days and LAANC grid data for up to 56 days (one FAA publication cycle), then replaced. This cache never leaves your device.
 - **Local On-Device Storage:** User preferences, selected aircraft, and operational checklist additions reside solely on your physical device.
 - **Data Deletion:** You may delete all application data and preferences at any time by clearing the App's storage via your Android device settings or by uninstalling the Application.
 

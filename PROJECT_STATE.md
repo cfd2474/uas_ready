@@ -6,7 +6,7 @@
 - **Target Platform**: Android 8.0+ (API 26+)
 - **Architecture**: Jetpack Compose + Clean Architecture + MVI/MVVM StateFlow + Deterministic Aviation Safety Engine
 - **Target Device Profile**: DJI RC Pro Enterprise (5.5" IPS 1920x1080, fixed landscape canvas 640 × 360 dp)
-- **Current Version**: `v1.4.0` (Build 58)
+- **Current Version**: `v1.5.0` (Build 59)
 - **Key Store (upload key)**: `D:\Code\ANDROID\APK Keys\UASReady-upload-2026-11-05.jks` (alias `upload`). `AppSign.jks` / `key0` retired 2026-11-05.
 - **Remote Repo**: `https://github.com/cfd2474/uas_ready.git` (public; renamed from `UAS_Ready`, which still redirects) (Branch: `main` only; `dev` deleted 2026-11-12)
 
@@ -82,7 +82,14 @@ Research done (see `docs/PLATFORM_REFERENCE.md` → "FAA UAS Facility Maps"): cu
 - Grid draw cost (probe, emulator, ~190 visible cells): 0.74 ms/frame UI-thread recording with cached label bitmaps vs 1.19 ms with shadowed text → bitmaps kept, probe removed. Whole-frame gfxinfo (grid on 35–57 % janky, off 17–53 %) is dominated by emulator noise. RC Pro measurement still open (same as chunk 7).
 - Fixed on the way: legend card ran under the location bar (now bottom margin 54 dp, scrolls); 0 ft LAANC cells no longer advertise automatic approval; `ReleaseNotesTest` failed after the branch switch because `core.autocrlf=true` checked the notes out with CRLF — the test now normalises line endings.
 - Tests: 141 run, 0 fail, 9 skipped (live). New `UasFacilityMapTest` (19) and opt-in `LiveUasFacilityMapIntegrationTest` (passed against the live layer).
-- Open: the status badge prints the enum name ("NO_GO") on the Home card (pre-existing); the open legend overlaps the zoom hint; no release cut (VERSION still 1.4.0).
+- Open: the status badge prints the enum name ("NO_GO") on the Home card (pre-existing); the open legend overlaps the zoom hint.
+
+### Release v1.5.0 (owner "ready", 2026-11-28) — DONE locally, not pushed
+- `version.properties` 1.5.0 / 59 (written by `bump_and_release.ps1 -BumpType minor`, no BOM); `docs/RELEASE_NOTES.md` v1.5.0 (Play "What's new" 349 chars); annotated tag `v1.5.0`.
+- `PRIVACY_POLICY.md` (Last Updated Nov 28 2026): LAANC grid added to location purposes, and a new "Offline Airspace Cache" item — the policy said location stays in memory only, but since chunk 4 the airspace cache (28 days) and now the LAANC grid cache (56 days) store each area's centre coordinates on the device. Owner must republish the policy.
+- `STORE_LISTING.md`: LAANC grid capability line; full description 3,956 / 4,000 chars. Owner must paste it into Play Console.
+- Artifacts: `bundle/UASReady-v1.5.0.aab` (SHA-256 2295192b…406d9eb) and `releases/current/UASReady-v1.5.0.apk` (0d7d8097…41e46b4): versionCode 59 / 1.5.0, signed with the upload key (cert 27:D5:…:16:65). Release APK on the emulator: setup, live grid (4,050 cells), 0 ft KLAX NO-GO, no crash. Tests 141 / 0 fail / 9 skipped.
+- Not pushed: GitHub `main` still needs the owner's force-push. A GitHub sideload release needs the tag pushed (owner's call).
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.

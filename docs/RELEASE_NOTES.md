@@ -3,6 +3,25 @@
 Newest first. Each release has one `## vX.Y.Z — YYYY-MM-DD` section, written for pilots.
 `ReleaseNotesTest` fails if the newest section is not the version in `version.properties`.
 
+## v1.5.0 — 2026-11-28
+
+### Google Play "What's new" (≤ 500 characters)
+
+```
+• LAANC grid on the map: FAA UAS Facility Map ceilings appear when you zoom in; tap a cell for its airport, ceiling and LAANC options
+• Launch check names the LAANC ceiling and airport (e.g. "LAANC up to 200 ft (KSAN)"); a 0 ft grid cell is NO-GO
+• The grid is cached for offline use in the field
+• Map legend no longer hides behind the location bar
+```
+
+### New
+- **LAANC grid (FAA UAS Facility Maps).** The map shows the FAA's UAS Facility Map grid: the altitude, from 0 to 400 ft, up to which ATC pre-approves authorization in each square around controlled airports. The grid is on by default and appears once you zoom in far enough to read the numbers. Tap a square to see its airport, ceiling, LAANC options and the FAA effective date. Squares where LAANC is not available are grey.
+- **LAANC at your launch point.** Inside a grid square with a ceiling above 0 ft, the result is a caution that tells you to get LAANC authorization up to that ceiling from the named airport (or through FAADroneZone where LAANC is not offered). A 0 ft square is NO-GO. If the grid can't be loaded in controlled airspace, the result is "LAANC grid unverified".
+
+### Improved
+- **Works offline.** The LAANC grid for your area is kept on the device and refreshed daily, so the check and the map still work without a connection.
+- **Map legend.** The layer list no longer runs under the location bar, and it shows the grid's colour key and FAA effective date.
+
 ## v1.4.0 — 2026-11-05
 
 ### Google Play "What's new" (≤ 500 characters)

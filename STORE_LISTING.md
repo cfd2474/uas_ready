@@ -9,7 +9,7 @@ Part 107 preflight safety & airspace decision engine for commercial drone pilots
 ---
 
 ## Full Description (Max 4,000 Characters)
-*(Character Count: ~3,922 characters - strictly within Google Play's 4,000 character limit. Copy and paste the block below into the "Full description" field in Google Play Console)*
+*(Character Count: ~3,956 characters - strictly within Google Play's 4,000 character limit. Copy and paste the block below into the "Full description" field in Google Play Console)*
 
 ```
 IMPORTANT DISCLAIMER:
@@ -44,15 +44,16 @@ Engineered for handheld controllers—including the DJI RC Pro Enterprise—UASR
 --------------------------------------------------
 
 🛰️ 100% DETERMINISTIC SAFETY ENGINE
-Verdicts come from explicit aviation rules, Part 107 and manufacturer limits, each with its reason.
+Verdicts come from explicit aviation rules and manufacturer limits, each with its reason.
 
 🗺️ LIVE FAA AIRSPACE (SURFACE TO 500')
 • Live 30 NM query from FAA open data feeds.
 • Class B, Class C, Class D, and surface Class E extensions.
 • Special Use Airspace (SUA): Prohibited, Restricted, Warning, Alert, and MOA.
-• Surface-to-500' floors only, no high-altitude clutter.
+• Surface-to-500' floors only.
 • Tap-to-inspect boundaries, floors, ceilings, and active restrictions.
 • Live FAA TFRs checked against your launch point, altitude and flight window.
+• LAANC grid (FAA UAS Facility Map) ceilings on the map and at launch.
 • National-security no-drone zones (14 CFR 99.7): US–Mexico border, military sites, DC FRZ/SFRA.
 • Unreachable sources show as unverified, never as clear.
 
