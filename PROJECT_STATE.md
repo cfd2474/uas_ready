@@ -81,7 +81,7 @@ Research done (see `docs/PLATFORM_REFERENCE.md` → "FAA UAS Facility Maps"): cu
 - Map: layer on by default; drawn only when a cell is ≥ 28 dp on screen. On the emulator that is one zoom step in from the map's default (the map draws tiles at physical pixel size, so the threshold is later than the 12.5 estimate). Hint "Zoom in to see the LAANC grid" otherwise. Legend toggle, colour key, effective date; tap shows the cell in the inspection card.
 - Grid draw cost (probe, emulator, ~190 visible cells): 0.74 ms/frame UI-thread recording with cached label bitmaps vs 1.19 ms with shadowed text → bitmaps kept, probe removed. Whole-frame gfxinfo (grid on 35–57 % janky, off 17–53 %) is dominated by emulator noise. RC Pro measurement still open (same as chunk 7).
 - Fixed on the way: legend card ran under the location bar (now bottom margin 54 dp, scrolls); 0 ft LAANC cells no longer advertise automatic approval; `ReleaseNotesTest` failed after the branch switch because `core.autocrlf=true` checked the notes out with CRLF — the test now normalises line endings.
-- Tests: 141 run, 0 fail, 9 skipped (live). New `UasFacilityMapTest` (22) and opt-in `LiveUasFacilityMapIntegrationTest` (passed against the live layer).
+- Tests: 141 run, 0 fail, 9 skipped (live). New `UasFacilityMapTest` (19) and opt-in `LiveUasFacilityMapIntegrationTest` (passed against the live layer).
 - Open: the status badge prints the enum name ("NO_GO") on the Home card (pre-existing); the open legend overlaps the zoom hint; no release cut (VERSION still 1.4.0).
 
 ## Decisions
