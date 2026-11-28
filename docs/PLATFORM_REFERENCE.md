@@ -58,6 +58,15 @@ Where official documentation and observation disagree, both are kept.
 | Query cost: 2 request units for the app's 30 NM envelope query with geometry (SFO: 62 features, 44 KB) and 2 units for a point query. The cost does not grow with payload size. | ✅ 2026-11-04 |
 | Adding `LOWER_CODE='SFC' AND LOWER_VAL<500` server-side cuts the SFO class payload from 62 features / 44 KB to 22 features / 15 KB. Correct only for SFC floors (see the MSL floor caveat). | ✅ 2026-11-04 |
 
+### Whole-dataset downloads (FAA Open Data hub) — researched 2026-11-28, not used
+| Fact | Status |
+|---|---|
+| Hub download API: `https://hub.arcgis.com/api/download/v1/items/<itemId>/geojson?redirect=false&layers=0` → `{"status":"Completed","cacheStatus":"ready","resultUrl":"https://hub.arcgis.com/api/v3/datasets/<itemId>_0/downloads/data?format=geojson&spatialRefId=4326&where=1%3D1"}`; the file is a pre-generated S3 object (gzip, `Last-Modified`, `ETag`). Items: Class_Airspace `c6a62360338e408cb1512366ad61559e`, Special_Use_Airspace `dd0d1b726e504137ab3c41b21835d05b`. | ✅ 2026-11-28 |
+| Freshness: both files `Last-Modified` 2026-10-29 = the live layers' `lastEditDate` (Class 11:47 UTC, SUA 12:02 UTC), same counts (6,041 / 1,545). | ✅ 2026-11-28 |
+| Size (full resolution, no simplification option): Class 192.5 MB gzip / 569 MB raw; SUA 10.7 MB gzip / 34 MB raw. App-relevant class subset (SFC floor < 500 ft + MSL floors) is 2,664 features, 314 MB raw / ~101 MB gzip. → too large to download per cycle on a controller; not used. | ✅ 2026-11-28 |
+| Not proven quota-exempt: the download URLs answered while the query quota was saturated (19:5x UTC), but the query service recovered within the same minute, so this is not a clean test. A custom `where` makes the hub regenerate the file from the service (quota applies). | ⚠️ unverified |
+| The org also publishes a Class_Airspace **Shapefile** item `d740e8bd9b1f46e496f509149c986c77` (147 MB, modified 2026-07-09) — stale, do not use. | ✅ 2026-11-28 |
+
 ## FAA TFR feed — tfr.faa.gov (no key)
 
 - **Endpoints (undocumented; they back the official "Graphic TFRs" page https://tfr.faa.gov/tfr3/):**
