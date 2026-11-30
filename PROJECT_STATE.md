@@ -109,6 +109,32 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
+### Chunk 13 — Weather honesty & resilience → v1.5.2 (owner "go" 2026-11-29) — DONE, released v1.5.2 (Build 61)
+Found while diagnosing the Tab S10 FE (an MDM policy blocked Open-Meteo): with no weather data the Detailed Report's 120-min forecast showed invented values (72°F, 8/14 mph, Clear) graded GO, and the weather failure was never logged.
+1. Forecast blocks: move `calculateForecastBlocks` out of the screen into a pure, tested presentation class; a block with no live/cached source has no values and is DATA_UNAVAILABLE, never GO; an hourly interval is used only within 90 min of the block.
+2. Failure reason: log weather failures (exception class + message); short reason on the Home weather card ("Weather service: timed out").
+3. Retry & timeouts: retry a failed weather fetch once (2 s); bound the OkHttp call (callTimeout 15 s); elevation timeouts 4 s → 10 s.
+4. Weather cache: last weather within 30 min and 5 km served when live fails, marked stale (DAT-WX-001 CAUTION with its age), labelled "Cached" on the card; not counted as live.
+5. Unit tests for 1–4, full suite, emulator check (online + airplane mode).
+6. Release v1.5.2 (VERSION/version.properties, tag, release notes, privacy policy cache line, GitHub release); install on the test tablets via the ADB session.
+Result:
+- `ui/presentation/ForecastBlocks` (pure): a block's `conditions` is null when there is no source, so its status is DATA_UNAVAILABLE.
+- `FetchFailureText` gives the short reason.
+- `RetryingWeatherRepository` retries once after 2 s.
+- `CachingWeatherRepository` plus `FileWeatherSnapshotStore` (`weather_cache.json`, 30 min, 5 km).
+- WX-CACHE-001 grades cached weather CAUTION. Added after the emulator showed the cached card badged GO.
+- OkHttp callTimeout is 15 s; elevation timeout is 10 s.
+- `WeatherResilienceTest`: 9 tests. The full suite passes: 163 tests, 9 live tests skipped.
+- Emulator, on this build:
+  - online: live blocks;
+  - offline at the same spot: "64.8°F • Cached 0 min", CAUTION;
+  - offline 17 km away: "Weather service: no connection", and every block shows "No forecast data", DATA UNAVAILABLE.
+
+Open, not in scope:
+- The Detailed Report bullet still says "Offline cached evaluations are strictly disabled". That has been inaccurate since chunks 11–13 added the caches.
+- The repo still estimates cloud cover from the weather code (20 or 75 %, and 15 or 75 % hourly).
+- Status badges elsewhere still show underscores (DATA_UNAVAILABLE, NO_GO).
+
 ### Chunk 12 — 24 h cache for national-security / DC SFRA (owner 2026-11-28) — DONE, awaiting review
 Owner: "national-security should have 24hr cache". Design: fallback only (live first; these restrictions are added at short notice), cached result ≤ 24 h old, reused only within 0.1 NM of where it was fetched (the "inside" decision is a server-side point intersection), marked cached; a cached "clear" is CAUTION not GO; inside stays NO-GO.
 1. Model: `SecurityAirspaceSnapshot` serializable, with its point and an `isCached` flag; `AirspaceInfo.securityAirspaceCachedAtEpochMs`.

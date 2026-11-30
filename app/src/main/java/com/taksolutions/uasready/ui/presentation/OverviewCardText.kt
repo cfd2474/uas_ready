@@ -24,13 +24,19 @@ object OverviewCardText {
     private fun AssessmentResult?.rule(predicate: (RuleResult) -> Boolean): RuleResult? =
         this?.allRuleResults?.firstOrNull(predicate)
 
-    fun weather(assessment: AssessmentResult?, observation: WeatherObservation?): CardText {
-        if (observation == null) return CardText(NO_LIVE_DATA, "Weather service unreachable")
+    fun weather(
+        assessment: AssessmentResult?,
+        observation: WeatherObservation?,
+        failureReason: String? = null,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): CardText {
+        if (observation == null) return CardText(NO_LIVE_DATA, failureReason?.let { "Weather service: $it" } ?: "Weather service unreachable")
         val temp = assessment.rule { it.ruleId.startsWith("WX-TEMP") || it.ruleId.startsWith("AC-TEMP") }
         val gust = assessment.rule { it.ruleId.startsWith("WX-GUST") || it.ruleId.startsWith("AC-GUST") }
         val vis = assessment.rule { it.ruleId.startsWith("WX-VIS") }
         return CardText(
-            primary = "${temp?.inputValueFormatted ?: PLACEHOLDER} • Wind",
+            primary = "${temp?.inputValueFormatted ?: PLACEHOLDER} • " +
+                if (observation.isStale) "Cached ${((nowEpochMs - observation.timestampEpochMs) / 60_000L).coerceAtLeast(0)} min" else "Wind",
             secondary = "${gust?.inputValueFormatted ?: PLACEHOLDER} • ${vis?.inputValueFormatted?.let { "Vis $it" } ?: PLACEHOLDER}"
         )
     }

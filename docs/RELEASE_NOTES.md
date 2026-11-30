@@ -3,6 +3,24 @@
 Newest first. Each release has one `## vX.Y.Z — YYYY-MM-DD` section, written for pilots.
 `ReleaseNotesTest` fails if the newest section is not the version in `version.properties`.
 
+## v1.5.2 — 2026-11-29
+
+### Google Play "What's new" (≤ 500 characters)
+
+```
+• Fixed: with no weather data, the 120-minute forecast showed placeholder values marked GO. It now says "No forecast data"
+• The Weather card says why weather is missing (e.g. "no connection")
+• Weather is retried once, and weather from the last 30 min at your spot is shown as a caution if the service drops
+```
+
+### Fixed
+- **No more placeholder forecast.** When weather couldn't be downloaded, the Detailed Report's 120-minute forecast filled in made-up conditions (72°F, light wind, clear) and marked them GO. Each block now says "No forecast data" and is marked DATA UNAVAILABLE until real weather arrives.
+
+### Improved
+- **Says why weather is missing.** The Weather & Wind card now gives the reason, such as "Weather service: no connection" or "timed out".
+- **Rides out short weather outages.** A failed weather download is retried once. If it still fails, the weather downloaded at the same spot (within 5 km) in the last 30 minutes is shown, labelled "Cached N min" and marked CAUTION, never GO.
+- **More patient ground-elevation lookup** on slow connections.
+
 ## v1.5.1 — 2026-11-28
 
 ### Google Play "What's new" (≤ 500 characters)

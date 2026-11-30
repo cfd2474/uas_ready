@@ -4,7 +4,9 @@ import com.taksolutions.uasready.domain.engine.AssessmentContext
 import com.taksolutions.uasready.domain.engine.CategoryRuleEvaluator
 import com.taksolutions.uasready.domain.model.*
 
-class WeatherRuleEvaluator : CategoryRuleEvaluator {
+class WeatherRuleEvaluator(
+    private val nowEpochMs: () -> Long = System::currentTimeMillis
+) : CategoryRuleEvaluator {
     override val category: AssessmentCategory = AssessmentCategory.WEATHER
 
     override fun evaluate(context: AssessmentContext): CategoryAssessment {
@@ -349,6 +351,23 @@ class WeatherRuleEvaluator : CategoryRuleEvaluator {
                     thresholdFormatted = String.format(java.util.Locale.US, "Max %.1f MPH", maxGust),
                     explanation = String.format(java.util.Locale.US, "Wind gusts (%.1f MPH) are within aircraft limits.", windGust),
                     applicableAircraft = context.aircraft.displayName
+                )
+            )
+        }
+
+        // Served from the on-device cache because the live fetch failed: never GO (chunk 13).
+        if (weather.isStale) {
+            val ageMin = ((nowEpochMs() - weather.timestampEpochMs) / 60_000L).coerceAtLeast(0)
+            rules.add(
+                RuleResult(
+                    ruleId = "WX-CACHE-001",
+                    category = category,
+                    status = AssessmentStatus.CAUTION,
+                    title = "Weather From Cache",
+                    inputValueFormatted = "Observed $ageMin min ago",
+                    thresholdFormatted = "Live weather",
+                    explanation = "Live weather could not be retrieved; these are the conditions observed here $ageMin min ago. " +
+                        "Check current wind and visibility on site before flight."
                 )
             )
         }

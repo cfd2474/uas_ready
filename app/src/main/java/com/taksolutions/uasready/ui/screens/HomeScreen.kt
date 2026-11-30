@@ -133,7 +133,7 @@ fun HomeScreen(
             val tempRule = assessment?.allRuleResults?.firstOrNull { it.ruleId.startsWith("WX-TEMP") || it.ruleId.startsWith("AC-TEMP") }
             val gustRule = assessment?.allRuleResults?.firstOrNull { it.ruleId.startsWith("WX-GUST") || it.ruleId.startsWith("AC-GUST") }
             val windRule = assessment?.allRuleResults?.firstOrNull { it.ruleId.startsWith("WX-WIND") || it.ruleId.startsWith("AC-WIND") }
-            val weatherText = OverviewCardText.weather(assessment, uiState.weatherObservation)
+            val weatherText = OverviewCardText.weather(assessment, uiState.weatherObservation, uiState.weatherFailureReason)
             val weatherWorstStatus = listOfNotNull(
                 weatherCat?.status,
                 tempRule?.status,

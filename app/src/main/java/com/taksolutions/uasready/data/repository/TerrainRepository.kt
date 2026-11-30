@@ -50,8 +50,8 @@ class LiveTerrainRepository : TerrainRepository {
             val url = URL(urlString)
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 4000
-                readTimeout = 4000
+                connectTimeout = 10_000
+                readTimeout = 10_000
                 setRequestProperty("User-Agent", "UASReady-Preflight/1.2")
             }
 

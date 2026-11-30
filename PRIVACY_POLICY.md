@@ -1,7 +1,7 @@
 # Privacy Policy for UASReady
 
 **Effective Date:** September 4, 2026  
-**Last Updated:** November 28, 2026
+**Last Updated:** November 29, 2026
 
 This Privacy Policy describes how **Taktical Application and Knowledge Solutions, LLC** ("Company", "we", "us", or "our") collects, uses, processes, and protects your information when you use our mobile application, **UASReady** (the "Application" or "App"), available on the Google Play Store.
 
@@ -74,7 +74,7 @@ We do not disclose, sell, or transfer your information to third parties, except 
 ## 5. Data Retention & Storage
 
 - **Ephemeral Processing:** Live location telemetry used to calculate airspace intersections and weather is kept only in active device memory during your active session.
-- **Offline Airspace Cache:** So that airspace checks keep working without a connection, the App saves the FAA airspace, UAS Facility Map (LAANC grid) and national-security restriction data it downloaded for your recent launch areas in its private storage on your device, together with the coordinates of each area or launch point. Airspace data is kept for up to 28 days, LAANC grid data for up to 56 days (one FAA publication cycle) and national-security checks for up to 24 hours, then replaced. This cache never leaves your device.
+- **Offline Airspace and Weather Cache:** So that checks keep working through a brief loss of connection, the App saves the FAA airspace, UAS Facility Map (LAANC grid), national-security restriction and weather data it downloaded for your recent launch areas in its private storage on your device, together with the coordinates of each area or launch point. Airspace data is kept for up to 28 days, LAANC grid data for up to 56 days (one FAA publication cycle), national-security checks for up to 24 hours and weather for up to 30 minutes, then replaced. This cache never leaves your device.
 - **Local On-Device Storage:** User preferences, selected aircraft, and operational checklist additions reside solely on your physical device.
 - **Data Deletion:** You may delete all application data and preferences at any time by clearing the App's storage via your Android device settings or by uninstalling the Application.
 

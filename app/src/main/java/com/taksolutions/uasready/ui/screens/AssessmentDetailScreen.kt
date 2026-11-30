@@ -25,100 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.taksolutions.uasready.domain.model.*
 import com.taksolutions.uasready.ui.components.RuleAuditCard
+import com.taksolutions.uasready.ui.presentation.ForecastBlocks
 import com.taksolutions.uasready.ui.theme.*
 import com.taksolutions.uasready.ui.viewmodel.MainUiState
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
-
-data class ForecastTimeBlock(
-    val offsetMinutes: Int,
-    val timeFormatted: String,
-    val offsetLabel: String,
-    val tempF: Double,
-    val windSpeedMph: Double,
-    val windGustMph: Double,
-    val windDirectionDegrees: Int,
-    val windDirectionCardinal: String,
-    val cloudCoverPercent: Int,
-    val cloudCeilingFt: Double?,
-    val precipitationProbabilityPercent: Int,
-    val precipitationRateInchesPerHour: Double,
-    val precipitationType: PrecipitationType,
-    val conditionsDescription: String,
-    val status: AssessmentStatus
-)
-
-fun degreesToCardinal(degrees: Int): String {
-    val directions = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
-    val index = (((degrees % 360) + 360) % 360 / 22.5 + 0.5).toInt() % 16
-    return directions[index]
-}
-
-fun calculateForecastBlocks(uiState: MainUiState): List<ForecastTimeBlock> {
-    val obs = uiState.weatherObservation
-    val forecast = uiState.weatherForecast
-    val startMs = uiState.flightWindow.startEpochMs
-    val aircraft = uiState.selectedAircraft
-    val timeFormat = SimpleDateFormat("HH:mm", Locale.US)
-
-    val offsets = listOf(0, 30, 60, 90, 120)
-
-    return offsets.map { offsetMin ->
-        val targetMs = startMs + offsetMin * 60 * 1000L
-        val timeStr = timeFormat.format(Date(targetMs))
-        val offsetLabel = if (offsetMin == 0) "T+0m (Launch)" else "T+${offsetMin}m"
-
-        // Find nearest interval from hourly forecast, or fallback to current observation
-        val matchedHourly = forecast?.intervals?.minByOrNull { Math.abs(it.timestampEpochMs - targetMs) }
-
-        val tempF = if (offsetMin == 0 && obs != null) obs.temperatureF else matchedHourly?.temperatureF ?: obs?.temperatureF ?: 72.0
-        val windSpeed = if (offsetMin == 0 && obs != null) obs.windSpeedMph else matchedHourly?.windSpeedMph ?: obs?.windSpeedMph ?: 8.0
-        val windGust = if (offsetMin == 0 && obs != null) obs.windGustMph else matchedHourly?.windGustMph ?: obs?.windGustMph ?: 14.0
-        val windDir = if (offsetMin == 0 && obs != null) obs.windDirectionDegrees else matchedHourly?.windDirectionDegrees ?: obs?.windDirectionDegrees ?: 240
-        val cloudCover = if (offsetMin == 0 && obs != null) obs.cloudCoverPercent else if (matchedHourly?.cloudCeilingFt != null) 75 else 15
-        val cloudCeiling = if (offsetMin == 0 && obs != null) obs.cloudCeilingFt else matchedHourly?.cloudCeilingFt
-        val precipProb = if (offsetMin == 0 && obs != null) obs.precipitationProbabilityPercent else matchedHourly?.precipitationProbabilityPercent ?: 0
-        val precipRate = if (offsetMin == 0 && obs != null) obs.precipitationRateInchesPerHour else matchedHourly?.precipitationRateInchesPerHour ?: 0.0
-        val precipType = if (offsetMin == 0 && obs != null) obs.precipitationType else matchedHourly?.precipitationType ?: PrecipitationType.NONE
-        val desc = if (offsetMin == 0 && obs != null) obs.conditionsDescription else matchedHourly?.conditionsDescription ?: obs?.conditionsDescription ?: "Clear Sky"
-
-        // Determine status against aircraft limitations
-        val maxGust = aircraft.limitations.maxGustSpeedMph
-        val maxSustained = aircraft.limitations.maxSustainedWindSpeedMph
-        val precipAllowed = aircraft.limitations.precipitationAllowed
-        val minTemp = aircraft.limitations.minOperatingTempF
-        val maxTemp = aircraft.limitations.maxOperatingTempF
-
-        val status = when {
-            tempF < minTemp || tempF > maxTemp -> AssessmentStatus.NO_GO
-            windGust > maxGust || windSpeed > maxSustained -> AssessmentStatus.NO_GO
-            precipType != PrecipitationType.NONE && !precipAllowed && precipRate > 0.0 -> AssessmentStatus.NO_GO
-            tempF <= minTemp + 5.0 || tempF >= maxTemp - 5.0 -> AssessmentStatus.CAUTION
-            windGust >= maxGust - 5.0 || windSpeed >= maxSustained - 4.0 -> AssessmentStatus.CAUTION
-            precipProb >= 30 || (cloudCeiling != null && cloudCeiling < 1000.0) -> AssessmentStatus.CAUTION
-            else -> AssessmentStatus.GO
-        }
-
-        ForecastTimeBlock(
-            offsetMinutes = offsetMin,
-            timeFormatted = timeStr,
-            offsetLabel = offsetLabel,
-            tempF = tempF,
-            windSpeedMph = windSpeed,
-            windGustMph = windGust,
-            windDirectionDegrees = windDir,
-            windDirectionCardinal = degreesToCardinal(windDir),
-            cloudCoverPercent = cloudCover,
-            cloudCeilingFt = cloudCeiling,
-            precipitationProbabilityPercent = precipProb,
-            precipitationRateInchesPerHour = precipRate,
-            precipitationType = precipType,
-            conditionsDescription = desc,
-            status = status
-        )
-    }
-}
 
 @Composable
 fun AssessmentDetailScreen(
@@ -131,7 +43,12 @@ fun AssessmentDetailScreen(
     val assessment = uiState.assessmentResult
     val listState = rememberLazyListState()
     val forecastBlocks = remember(uiState.weatherObservation, uiState.weatherForecast, uiState.selectedAircraft, uiState.flightWindow) {
-        calculateForecastBlocks(uiState)
+        ForecastBlocks.of(
+            observation = uiState.weatherObservation,
+            forecast = uiState.weatherForecast,
+            flightStartEpochMs = uiState.flightWindow.startEpochMs,
+            limitations = uiState.selectedAircraft.limitations
+        )
     }
 
     // Auto-scroll to Forecast section when opened via main forecast card
@@ -329,6 +246,7 @@ fun AssessmentDetailScreen(
                 }
 
                 items(forecastBlocks) { block ->
+                    val c = block.conditions
                     Card(
                         colors = CardDefaults.cardColors(containerColor = AviationDarkCard),
                         border = CardDefaults.outlinedCardBorder().copy(
@@ -378,7 +296,7 @@ fun AssessmentDetailScreen(
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "${block.conditionsDescription} • ${block.tempF.roundToInt()}°F",
+                                        text = if (c != null) "${c.conditionsDescription} • ${c.tempF.roundToInt()}°F" else "No forecast data",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             color = TextSecondary,
                                             fontSize = 11.sp
@@ -402,7 +320,7 @@ fun AssessmentDetailScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = block.status.name,
+                                            text = block.status.name.replace('_', ' '),
                                             style = MaterialTheme.typography.labelMedium.copy(
                                                 color = block.status.toColor(),
                                                 fontWeight = FontWeight.Bold,
@@ -416,7 +334,12 @@ fun AssessmentDetailScreen(
                             HorizontalDivider(color = AviationDarkBorder)
 
                             // 3 Breakout Elements in a Row: Wind, Clouds, Precipitation
-                            Row(
+                            if (c == null) {
+                                Text(
+                                    text = "No live forecast for this time. Not assessed.",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = TextMuted, fontSize = 11.sp)
+                                )
+                            } else Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -440,14 +363,14 @@ fun AssessmentDetailScreen(
                                             )
                                         }
                                         Text(
-                                            text = "${block.windSpeedMph.roundToInt()} mph ${block.windDirectionCardinal}",
+                                            text = "${c.windSpeedMph.roundToInt()} mph ${c.windDirectionCardinal}",
                                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 11.sp)
                                         )
                                         Text(
-                                            text = "Gust ${block.windGustMph.roundToInt()} mph",
+                                            text = "Gust ${c.windGustMph.roundToInt()} mph",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = if (block.windGustMph > uiState.selectedAircraft.limitations.maxGustSpeedMph) SafetyNoGoLight else TextMuted,
-                                                fontWeight = if (block.windGustMph > uiState.selectedAircraft.limitations.maxGustSpeedMph) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (c.windGustMph > uiState.selectedAircraft.limitations.maxGustSpeedMph) SafetyNoGoLight else TextMuted,
+                                                fontWeight = if (c.windGustMph > uiState.selectedAircraft.limitations.maxGustSpeedMph) FontWeight.Bold else FontWeight.Normal,
                                                 fontSize = 9.sp
                                             )
                                         )
@@ -474,11 +397,11 @@ fun AssessmentDetailScreen(
                                             )
                                         }
                                         Text(
-                                            text = if (block.cloudCeilingFt != null) "${block.cloudCeilingFt.roundToInt()} ft" else "Unlimited",
+                                            text = if (c.cloudCeilingFt != null) "${c.cloudCeilingFt.roundToInt()} ft" else "Unlimited",
                                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 11.sp)
                                         )
                                         Text(
-                                            text = "${block.cloudCoverPercent}% Cover",
+                                            text = "${c.cloudCoverPercent}% Cover",
                                             style = MaterialTheme.typography.labelSmall.copy(color = TextMuted, fontSize = 9.sp)
                                         )
                                     }
@@ -504,11 +427,11 @@ fun AssessmentDetailScreen(
                                             )
                                         }
                                         Text(
-                                            text = if (block.precipitationType == PrecipitationType.NONE) "0% • None" else "${block.precipitationProbabilityPercent}% ${block.precipitationType.name}",
+                                            text = if (c.precipitationType == PrecipitationType.NONE) "0% • None" else "${c.precipitationProbabilityPercent}% ${c.precipitationType.name}",
                                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 11.sp)
                                         )
                                         Text(
-                                            text = if (block.precipitationRateInchesPerHour > 0) "${block.precipitationRateInchesPerHour} in/hr" else "0.00 in/hr",
+                                            text = if (c.precipitationRateInchesPerHour > 0) "${c.precipitationRateInchesPerHour} in/hr" else "0.00 in/hr",
                                             style = MaterialTheme.typography.labelSmall.copy(color = TextMuted, fontSize = 9.sp)
                                         )
                                     }

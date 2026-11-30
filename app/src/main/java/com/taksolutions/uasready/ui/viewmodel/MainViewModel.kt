@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import com.taksolutions.uasready.data.repository.PersistentAircraftRepository
 import com.taksolutions.uasready.domain.model.PilotAuthorityType
 import com.taksolutions.uasready.ui.presentation.TelemetryFreshness
+import com.taksolutions.uasready.ui.presentation.FetchFailureText
 import com.taksolutions.uasready.ui.theme.AppThemeMode
 
 data class MainUiState(
@@ -36,6 +37,8 @@ data class MainUiState(
     val plannedAltitudeAglFt: Double = 400.0,
     val isLiveLoading: Boolean = false,
     val liveErrorMessage: String? = null,
+    /** Short reason the last live weather fetch failed (e.g. "timed out"); null when it succeeded. */
+    val weatherFailureReason: String? = null,
     val assessmentResult: AssessmentResult? = null,
     val weatherObservation: WeatherObservation? = null,
     val weatherForecast: WeatherForecast? = null,
@@ -62,7 +65,10 @@ data class MainUiState(
 
 class MainViewModel @JvmOverloads constructor(
     application: Application,
-    private val weatherRepo: WeatherRepository = LiveWeatherRepository(),
+    private val weatherRepo: WeatherRepository = CachingWeatherRepository(
+        delegate = RetryingWeatherRepository(LiveWeatherRepository()),
+        store = FileWeatherSnapshotStore(java.io.File(application.filesDir, "weather_cache.json"))
+    ),
     private val spaceWeatherRepo: SpaceWeatherRepository = LiveSpaceWeatherRepository(),
     private val solarRepo: SolarRepository = AstronomicalSolarRepository(),
     private val airspaceRepo: AirspaceRepository = CachingAirspaceRepository(
@@ -271,6 +277,9 @@ class MainViewModel @JvmOverloads constructor(
             val sunData = solarRepo.calculateSunData(lat, lon, System.currentTimeMillis())
 
             val weatherPair = weatherResult.getOrNull()
+            val weatherLive = weatherPair?.first?.isStale == false
+            weatherResult.exceptionOrNull()?.let { Log.w(TAG, "Weather unavailable: ${it::class.java.simpleName}: ${it.message}") }
+            if (weatherPair != null && !weatherLive) Log.w(TAG, "Weather served from cache (observed ${weatherPair.first.timestampEpochMs})")
             val spaceWeather = spaceResult.getOrNull()
             val terrainProfile = terrainResult.getOrNull()
             // Decide what airspace applies at the launch point. MSL floors need ground elevation
@@ -367,7 +376,7 @@ class MainViewModel @JvmOverloads constructor(
 
             val freshness = TelemetryFreshness.of(
                 listOf(
-                    weatherResult.isSuccess,
+                    weatherLive, // cached weather is not live
                     spaceResult.isSuccess,
                     airspace != null && !airspace.isStale, // cached airspace is not live
                     terrainResult.isSuccess,
@@ -390,7 +399,7 @@ class MainViewModel @JvmOverloads constructor(
                 gnss = gnss,
                 terrainProfile = terrainProfile,
                 plannedAltitudeAglFt = state.plannedAltitudeAglFt,
-                hasInternetConnection = weatherResult.isSuccess || spaceResult.isSuccess
+                hasInternetConnection = weatherLive || spaceResult.isSuccess
             )
 
             val assessment = assessmentEngine.assess(context)
@@ -410,6 +419,7 @@ class MainViewModel @JvmOverloads constructor(
                     lastRefreshAttemptEpochMs = now,
                     lastLiveDataEpochMs = if (freshness == TelemetryFreshness.OFFLINE) it.lastLiveDataEpochMs else now,
                     liveErrorMessage = if (weatherResult.isFailure) "Live Weather Fetch Failed" else null,
+                    weatherFailureReason = FetchFailureText.reason(weatherResult.exceptionOrNull()),
                     faaQuotaLimited = quotaHit
                 )
             }
