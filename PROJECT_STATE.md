@@ -109,6 +109,13 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
+### Repo scrub (owner 2026-11-29: "remove the city and agency references as well") — DONE (not a release)
+- Removed device serial numbers (now model names), the test city and the agency name from tracked docs and tests. Test coordinates are unchanged, so results are the same.
+- Kept: "Corona Municipal Airport" (KAJO) in `airports_ctaf.json` and `airport_warning_zones.db`. That is public FAA airport data the app needs.
+- Still published: the v1.4.0–v1.5.3 tags on GitHub contain the old `PROJECT_STATE.md` and `guidance.md`, with serials, city and agency. Removing those means rewriting the tagged commits and re-pointing the tags and releases. That is the owner's decision, and force-pushes and tag deletion are blocked for Claude.
+- Held for the next release: the app's default location is labelled "Anytown, CA" (`LocationInfo.defaultLocation()`).
+- **Safety finding:** with no GPS fix, `fetchLiveData` still assesses that default point and shows it as the location. Proposed chunk 15: no assessment without a GPS fix or a location the user chose, and a neutral label.
+
 ### Chunk 14 — Honest labels, offline wording, real cloud data → v1.5.3 (owner "Make fixes" 2026-11-29) — DONE, released v1.5.3 (Build 62)
 1. Status labels: `AssessmentStatus.label` ("NO-GO", "DATA UNAVAILABLE"). Use it on every badge that shows `status.name`.
 2. Offline rule DAT-NET-001: replace "Offline cached evaluations are strictly disabled" with what the app does. Cached data is shown and marked, and never makes a flight GO.
@@ -183,7 +190,7 @@ Owner: "national-security should have 24hr cache". Design: fallback only (live f
 - `PRIVACY_POLICY.md`: offline cache paragraph now also covers national-security checks (launch-point coordinates, up to 24 h). Same "Last Updated" date (Nov 28 2026). Owner must republish it.
 - Artifacts: `bundle/UASReady-v1.5.1.aab` (SHA-256 ff4118e1…f97abae), `releases/current/UASReady-v1.5.1.apk` (35040d64…c6470f); versionCode 60 / 1.5.1, upload-key cert 27:D5:…:16:65. Release APK fresh install on the emulator: live airspace, national security, LAANC grid, no crash. Tests 154 / 0 fail / 9 skipped.
 - GitHub: only tag `v1.5.1` pushed (owner "do the git update", 2026-11-28); release https://github.com/cfd2474/uas_ready/releases/tag/v1.5.1, anonymous download verified byte-identical. `main` still needs the owner's force-push.
-- Device update to 1.5.1 (in place, `install -r`) on both MDM test devices ✅ done 2026-11-28 by the "ADB access confirmation" session: hash and cert verified, `install -r` Success on both (no MDM block, app data kept), 1.5.1 / 60, no FATAL or quota lines. At Anytown, CA both evaluated live: Class G, national security clear (18 map zones), LAANC grid loaded (3,317 cells, launch outside every grid); card "Class G • No TFRs / No flight restrictions".
+- Device update to 1.5.1 (in place, `install -r`) on both MDM test devices ✅ done 2026-11-28 by the "ADB access confirmation" session: hash and cert verified, `install -r` Success on both (no MDM block, app data kept), 1.5.1 / 60, no FATAL or quota lines. At the test location both evaluated live: Class G, national security clear (18 map zones), LAANC grid loaded (3,317 cells, launch outside every grid); card "Class G • No TFRs / No flight restrictions".
 
 ## Decisions
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
@@ -371,7 +378,7 @@ Open: the inspection card can still cover the basemap selector and the zoom butt
 - **UI & Disclaimer Synchronization**:
   - Updated `MapScreen.kt` top disclaimer banner to: `"Surface to 500' Airspace within 30 NM radius"`.
 - **Automated Verification**:
-  - Added unit test assertions in `DataLayerTest.kt` verifying `airspace.zones.all { it.floorFt < 500.0 }` and `airspace.zones.none { it.floorFt >= 500.0 }` across both San Francisco and Ontario scenarios.
+  - Added unit test assertions in `DataLayerTest.kt` verifying `airspace.zones.all { it.floorFt < 500.0 }` and `airspace.zones.none { it.floorFt >= 500.0 }` across both San Francisco and Ontario/test-location scenarios.
   - Verified 100% of unit tests pass green (`./gradlew testDebugUnitTest`).
 - **Release Archiving Compliance**:
   - Automated release engine (`bump_and_release.ps1`) incremented version to `v1.3.48` (Build 56).
@@ -487,7 +494,7 @@ Open: the inspection card can still cover the basemap selector and the zoom butt
 - **Excluded Non-Surface Class E**: Filtered out non-surface Class E airspace (such as `CLASS_E5` 700 ft AGL / 1200 ft AGL transition areas and `CLASS_E6` enroute areas) that do not reach down to the surface (0 ft AGL/MSL), preventing non-surface transition layers from cluttering low-altitude UAS telemetry.
 - **Retained Surface Class E**: Preserved all surface-based Class E airport designations (`CLASS_E2`, `CLASS_E3`, `CLASS_E4` surface extensions where `lowerVal <= 0.0` or `lowerCode == "SFC"`).
 - **Concurrent Async Queries & Geometry Simplification**: Leveraged Kotlin coroutines `async` to query Class Airspace and Special Use Airspace concurrently with `maxAllowableOffset=0.001`, dropping network payload from ~4MB to ~45KB and speeding up queries by >4x.
-- **Unit Test Coverage**: Validated against live FAA telemetry for San Francisco (46 controlled sectors) and Ontario (39 controlled sectors).
+- **Unit Test Coverage**: Validated against live FAA telemetry for San Francisco (46 controlled sectors) and Ontario / Inland Empire (39 controlled sectors).
 
 ### 3. Pure Live FAA Airspace Engine (Purged All Hardcoded Sectors)
 - **Zero Hardcoded Sectors**: Completely removed `regionalFallbackSectors`, artificial circle polygons, and hardcoded regional caches.

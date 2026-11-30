@@ -217,7 +217,7 @@ class DataLayerTest {
 
         // 2. Find all airports within 30 NM radius
         val airports30Nm = CtafLookupHelper.findAirportsWithinRadius(testLat, testLon, 30.0)
-        assertTrue("Should have multiple airports within 30 NM of Ontario", airports30Nm.size >= 5)
+        assertTrue("Should have multiple airports within 30 NM of the test point", airports30Nm.size >= 5)
 
         // Check that Ontario (KONT), Chino (CNO), or Riverside (RAL) is included
         val hasRegionalAirports = airports30Nm.any { it.ident.contains("ONT") || it.ident.contains("CNO") || it.ident.contains("RAL") }
@@ -297,7 +297,7 @@ class DataLayerTest {
                 )
             }
 
-            assertTrue("Should find airport warning zones near Ontario", zones.isNotEmpty())
+            assertTrue("Should find airport warning zones near the test point", zones.isNotEmpty())
             val ontZones = zones.filter { it.ident == "KONT" }
             assertTrue("Should include Ontario International (KONT) warning zones", ontZones.isNotEmpty())
             assertTrue("KONT should have High Risk Zone bowtie (50% length)", ontZones.any { it.zoneType == "HIGH_RISK_BOWTIE" && it.zoneName == "High Risk Zone" && it.level == 3 })
