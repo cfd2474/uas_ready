@@ -109,7 +109,7 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
-### Chunk 15 — No assessment without a GPS fix → v1.5.4; scrub published tags (owner 2026-11-29: "go ahead with chunk 15, rewrite the info on the tags") — IN PROGRESS
+### Chunk 15 — No assessment without a GPS fix → v1.5.4; scrub published tags (owner 2026-11-29: "go ahead with chunk 15, rewrite the info on the tags") — DONE, released v1.5.4 (Build 63)
 1. `LocationInfo.defaultLocation()` (a fixed city, assessed whenever GPS failed) is replaced by `LocationInfo.unknown()` and `hasFix`. ScenarioSimulator gets an explicit `DEMO_LOCATION` (KONT) for demos and tests.
 2. `fetchLiveData`: with no fix, nothing is assessed; state is cleared and `locationUnavailable = true`. Home shows a "NO GPS FIX • NOT ASSESSED" banner. The map shows the US and no marker until a fix.
 3. Tests, full suite, emulator: GPS off, then a fix.
@@ -136,7 +136,11 @@ Progress:
   - Afterwards, all history contains only the KAJO airport name ("Corona Municipal" / "Corona Muni"), which is kept on purpose. No serials; no city or agency text.
   - App code is identical to before. All 23 tags re-pointed (22 old plus v1.5.4); none contains the old password. 171 tests pass.
   - filter-repo removed `origin`; it has been re-added.
-- Step 6: owner to run `git push --force-with-lease=main:ec9b30bb2158cf7372ac6abace4fcf344305cb76 origin main` and `git push --force origin --tags`.
+- Step 6 done.
+  - The owner force-pushed `main` and all tags. GitHub `main` and all 23 tags equal local, verified with ls-remote.
+  - Old releases v1.4.0–v1.5.3 still carry their APK and SHA256SUMS assets; the v1.5.3 download is byte-identical.
+  - v1.5.4 GitHub release published. APK SHA-256 57ed9822e71001ef0b622a682d522242f03ae086e2dd2723fe9555b7ba3a360e, anonymous download verified, same signing cert.
+  - Remaining copies of the old history exist only in PR #1–#7 refs on GitHub; purging them needs GitHub Support. Pre-rewrite copies also sit in the local backup mirrors (2026-11-04, 2026-11-29). Keep or delete them as the owner decides.
 
 ### GitHub history replaced (owner ran the force-push, 2026-11-29)
 - GitHub `main` = local rewritten `main` (`b9a6764`). It no longer contains the password literal. Only branch: `main`.
