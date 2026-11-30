@@ -135,6 +135,7 @@ Result:
 - The model gains `lowCloudCoverPercent`, and cover is nullable.
 - `HonestLabelsAndCloudsTest`: 7 tests. Chunk 13 fixtures now carry low cloud, because unknown cloud is CAUTION by design. Suite: 169 passed.
 - Emulator: live weather, blocks show "No low ceiling • 0% Cover", WX-CEIL-004 GO "No low ceiling (low cloud 0%)". The first weather attempt timed out and the retry recovered, as chunk 13 intended.
+- Devices 2026-11-29: v1.5.3 installed in place on the Tab S10 FE and Tab S10+. Live weather; CLOUDS show "No low ceiling" / "0% Cover", never "Unlimited"; WX-CEIL-004 GO; no underscores; no errors. XCover6 not attached.
 - Decision: a ceiling with unknown height is CAUTION at ≥ 50 % low cloud (broken = 5/8), and also when cloud is unknown. Cloudy days will show more CAUTION. That is deliberate: the app can no longer confirm 500 ft clearance from data.
 
 ### Chunk 13 — Weather honesty & resilience → v1.5.2 (owner "go" 2026-11-29) — DONE, released v1.5.2 (Build 61)
