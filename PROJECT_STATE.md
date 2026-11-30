@@ -167,6 +167,12 @@ Owner: "national-security should have 24hr cache". Design: fallback only (live f
 - TFR feed logs: `TfrRepo: TFR feed: N current TFRs (M mapped), K details downloaded` and `MainViewModel: TFRs evaluated: active=[…] scheduled=[…] unmappedRegional=[…] …`. TFR detail cache: app files dir `tfr_cache.json`. `pm clear` wipes it (and the saved pilot) → next refresh re-downloads all details.
 - National-security logs: `SecurityAirspace: National security: atPoint=[…] nearby=N dc=…` and `MainViewModel: National security evaluated: …` / `National security unverified: …`. Live tests: `./gradlew testDebugUnitTest -PliveTests --tests '*LiveSecurityAirspace*'` (~75 s; waits 65 s on a quota error).
 - After `adb install -r` the app is stopped; relaunch with `adb shell monkey -p com.taksolutions.uasready -c android.intent.category.LAUNCHER 1` before driving it. The first refresh after launch uses the previous location — match the expected `state=` in the log before trusting a result.
+- **MDM policies can silently break Open-Meteo (2026-11-29, Tab S10 FE):**
+  - **Symptom:** Weather & Wind and the 120-min forecast showed "No live data". The elevation lookup timed out (`LiveTerrainRepo: … Read timed out`, `groundFt=null`). FAA, NOAA and TFR loaded fine.
+  - **Ruled out:** TCP to api.open-meteo.com connected in about 0.2 s; there was no IPv6, VPN, proxy or Private DNS; and the Mac on the same LAN got 200 in 0.25 s.
+  - **Fix:** the owner removed all ATLAS MDM policies, one of which blocked Play services. Weather loaded and `groundFt=1233` returned.
+  - **Unknown:** which policy was responsible. The app does not use Play services, so it was probably another policy, such as a network or domain filter.
+  - **What to check next time:** look at MDM policies before debugging the app. The app does not log weather failures, which is an open gap; see proposed chunk 13.
 - Map benchmark: open the map, then `python scripts/perf/map_bench.py LABEL` (gfxinfo frames + `MapOverlays: rebuilt …` counts). gfxinfo varies ±20 points between identical runs on the emulator — compare several runs, not one.
 - adb is not on PATH in Git Bash: `/c/Users/Michael/AppData/Local/Android/Sdk/platform-tools/adb.exe`.
 - Git Bash + adb: set `MSYS_NO_PATHCONV=1`, or `/sdcard/...` paths are rewritten to `C:/Program Files/Git/sdcard/...`.
