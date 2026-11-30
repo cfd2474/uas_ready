@@ -130,6 +130,12 @@ Result:
   - offline at the same spot: "64.8°F • Cached 0 min", CAUTION;
   - offline 17 km away: "Weather service: no connection", and every block shows "No forecast data", DATA UNAVAILABLE.
 
+Devices (2026-11-29, via the ADB session):
+- v1.5.2 installed in place on the Tab S10 FE and Tab S10+. Settings were kept.
+- On both: live weather, live and varying forecast blocks, groundFt 1230/1233, and no Weather or FATAL log lines.
+- XCover6 not attached; still on 1.5.1.
+- Not a bug: the Home forecast card shows CAUTION after civil dusk because it combines the weather and daylight grades.
+
 Open, not in scope:
 - The Detailed Report bullet still says "Offline cached evaluations are strictly disabled". That has been inaccurate since chunks 11–13 added the caches.
 - The repo still estimates cloud cover from the weather code (20 or 75 %, and 15 or 75 % hourly).
