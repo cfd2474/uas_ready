@@ -109,6 +109,27 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
+### Chunk 14 — Honest labels, offline wording, real cloud data → v1.5.3 (owner "Make fixes" 2026-11-29) — DONE, released v1.5.3 (Build 62)
+1. Status labels: `AssessmentStatus.label` ("NO-GO", "DATA UNAVAILABLE"). Use it on every badge that shows `status.name`.
+2. Offline rule DAT-NET-001: replace "Offline cached evaluations are strictly disabled" with what the app does. Cached data is shown and marked, and never makes a flight GO.
+3. Cloud cover: request Open-Meteo `cloud_cover` and `cloud_cover_low` (current and hourly), stop estimating from the weather code, and add `lowCloudCoverPercent`.
+4. Ceiling: Open-Meteo has no cloud base, so stop inventing 1200/1500 ft.
+   - No reported ceiling and low cloud (below 3 km) ≥ 50 % (broken or more), or fog: CAUTION "ceiling height not reported".
+   - Low cloud < 50 %: GO.
+   - Low cloud unknown: CAUTION.
+   - Same rule for the forecast blocks, and the UI no longer says "Unlimited" without data.
+5. Tests, full suite, emulator check. docs/PLATFORM_REFERENCE.md: Open-Meteo forecast cloud fields.
+6. Release v1.5.3 (version, tag, notes, GitHub release). Device install only if the owner asks.
+Result:
+- `AssessmentStatus.label` and `PrecipitationType.label` are used on every badge.
+- DAT-NET-001 wording now matches the caches.
+- `CloudCeiling` (domain) is shared by WX-CEIL-004/005/006 and the forecast blocks.
+- `LiveWeatherRepository` requests `cloud_cover`/`cloud_cover_low` and never sets a ceiling height.
+- The model gains `lowCloudCoverPercent`, and cover is nullable.
+- `HonestLabelsAndCloudsTest`: 7 tests. Chunk 13 fixtures now carry low cloud, because unknown cloud is CAUTION by design. Suite: 169 passed.
+- Emulator: live weather, blocks show "No low ceiling • 0% Cover", WX-CEIL-004 GO "No low ceiling (low cloud 0%)". The first weather attempt timed out and the retry recovered, as chunk 13 intended.
+- Decision: a ceiling with unknown height is CAUTION at ≥ 50 % low cloud (broken = 5/8), and also when cloud is unknown. Cloudy days will show more CAUTION. That is deliberate: the app can no longer confirm 500 ft clearance from data.
+
 ### Chunk 13 — Weather honesty & resilience → v1.5.2 (owner "go" 2026-11-29) — DONE, released v1.5.2 (Build 61)
 Found while diagnosing the Tab S10 FE (an MDM policy blocked Open-Meteo): with no weather data the Detailed Report's 120-min forecast showed invented values (72°F, 8/14 mph, Clear) graded GO, and the weather failure was never logged.
 1. Forecast blocks: move `calculateForecastBlocks` out of the screen into a pure, tested presentation class; a block with no live/cached source has no values and is DATA_UNAVAILABLE, never GO; an hourly interval is used only within 90 min of the block.

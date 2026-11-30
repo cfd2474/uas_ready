@@ -172,9 +172,9 @@ class AircraftRuleEvaluator : CategoryRuleEvaluator {
                         category = category,
                         status = AssessmentStatus.NO_GO,
                         title = "Precipitation Prohibited for Aircraft",
-                        inputValueFormatted = String.format("%s (%.2f in/hr)", weather.precipitationType.name, weather.precipitationRateInchesPerHour),
+                        inputValueFormatted = String.format("%s (%.2f in/hr)", weather.precipitationType.label, weather.precipitationRateInchesPerHour),
                         thresholdFormatted = "Zero Precipitation (IP rating: None)",
-                        explanation = String.format("%s has no IP water-ingress protection. Flight in %s is strictly prohibited by manufacturer.", aircraft.displayName, weather.precipitationType.name.lowercase()),
+                        explanation = String.format("%s has no IP water-ingress protection. Flight in %s is strictly prohibited by manufacturer.", aircraft.displayName, weather.precipitationType.label.lowercase()),
                         applicableAircraft = aircraft.displayName
                     )
                 )
@@ -185,7 +185,7 @@ class AircraftRuleEvaluator : CategoryRuleEvaluator {
                         category = category,
                         status = AssessmentStatus.CAUTION,
                         title = "Precipitation Operations Allowed",
-                        inputValueFormatted = String.format("%s (%.2f in/hr)", weather.precipitationType.name, weather.precipitationRateInchesPerHour),
+                        inputValueFormatted = String.format("%s (%.2f in/hr)", weather.precipitationType.label, weather.precipitationRateInchesPerHour),
                         thresholdFormatted = String.format("IP Rating: %s", limits.ipRating),
                         explanation = String.format("%s is rated %s for wet weather operations. Ensure payload optical glass is kept clear.", aircraft.displayName, limits.ipRating),
                         applicableAircraft = aircraft.displayName

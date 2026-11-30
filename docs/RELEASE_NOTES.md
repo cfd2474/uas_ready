@@ -3,6 +3,26 @@
 Newest first. Each release has one `## vX.Y.Z — YYYY-MM-DD` section, written for pilots.
 `ReleaseNotesTest` fails if the newest section is not the version in `version.properties`.
 
+## v1.5.3 — 2026-11-29
+
+### Google Play "What's new" (≤ 500 characters)
+
+```
+• Cloud cover now comes from the forecast instead of being estimated
+• Cloud ceiling is no longer guessed: low cloud with no reported height is shown as a caution, never as "Unlimited"
+• Status labels read "NO-GO" and "DATA UNAVAILABLE"
+• Clearer explanation of what works offline
+```
+
+### Fixed
+- **Real cloud cover.** Cloud cover was estimated from the weather type (20% or 75%). It now comes from the forecast, for the current hour and each forecast block, and says "Cover not reported" when the forecast has none.
+- **No guessed cloud ceiling.** The weather service reports cloud cover but not cloud height. UASReady used to assume a 1,200 ft ceiling in rain and "Unlimited" otherwise, which was marked GO even in fog. Now:
+  - when low cloud or fog (below about 10,000 ft) covers less than half the sky, the ceiling check is GO ("No low ceiling");
+  - when it covers half or more, the check is CAUTION: "Low cloud, ceiling height not reported". Confirm the ceiling at the nearest airport or visually;
+  - when the forecast has no cloud data, the check is CAUTION too.
+- **Readable labels.** Status badges read "NO-GO" and "DATA UNAVAILABLE", and precipitation types read "Freezing rain", without underscores.
+- **Accurate offline message.** The "No Internet Connection" check no longer says offline data is disabled. It now explains that recently downloaded data may be shown, marked as cached, and never makes a flight GO.
+
 ## v1.5.2 — 2026-11-29
 
 ### Google Play "What's new" (≤ 500 characters)

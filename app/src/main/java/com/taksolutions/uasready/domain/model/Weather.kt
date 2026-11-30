@@ -11,7 +11,11 @@ enum class PrecipitationType {
     FREEZING_RAIN,
     SLEET,
     HAIL,
-    THUNDERSTORM
+    THUNDERSTORM;
+
+    /** How the type is written for people, e.g. "Freezing rain" (never the enum name). */
+    val label: String
+        get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
 
 @Serializable
@@ -22,8 +26,12 @@ data class WeatherObservation(
     val windGustMph: Double,
     val windDirectionDegrees: Int,
     val visibilityStatuteMiles: Double,
-    val cloudCoverPercent: Int,
-    val cloudCeilingFt: Double?, // null if clear sky or unlimited
+    /** Total cloud cover; null = not reported. */
+    val cloudCoverPercent: Int?,
+    /** Cloud ceiling height when a source reports one; null = not reported (NOT "unlimited"). */
+    val cloudCeilingFt: Double?,
+    /** Low cloud and fog below 3 km (Open-Meteo `cloud_cover_low`); null = not reported. */
+    val lowCloudCoverPercent: Int? = null,
     val precipitationProbabilityPercent: Int,
     val precipitationRateInchesPerHour: Double,
     val precipitationType: PrecipitationType = PrecipitationType.NONE,
@@ -44,12 +52,17 @@ data class HourlyForecastInterval(
     val windGustMph: Double,
     val windDirectionDegrees: Int,
     val visibilityStatuteMiles: Double,
+    /** Cloud ceiling height when a source reports one; null = not reported (NOT "unlimited"). */
     val cloudCeilingFt: Double?,
     val precipitationProbabilityPercent: Int,
     val precipitationRateInchesPerHour: Double,
     val precipitationType: PrecipitationType = PrecipitationType.NONE,
     val thunderstormProbabilityPercent: Int = 0,
-    val conditionsDescription: String
+    val conditionsDescription: String,
+    /** Total cloud cover; null = not reported. */
+    val cloudCoverPercent: Int? = null,
+    /** Low cloud and fog below 3 km (Open-Meteo `cloud_cover_low`); null = not reported. */
+    val lowCloudCoverPercent: Int? = null
 )
 
 @Serializable

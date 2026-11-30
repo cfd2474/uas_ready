@@ -23,7 +23,7 @@ class WeatherResilienceTest {
 
     private fun obs(at: Long, tempF: Double = 61.0) = WeatherObservation(
         temperatureF = tempF, apparentTemperatureF = tempF, windSpeedMph = 5.0, windGustMph = 7.0,
-        windDirectionDegrees = 200, visibilityStatuteMiles = 10.0, cloudCoverPercent = 20, cloudCeilingFt = null,
+        windDirectionDegrees = 200, visibilityStatuteMiles = 10.0, cloudCoverPercent = 20, cloudCeilingFt = null, lowCloudCoverPercent = 10,
         precipitationProbabilityPercent = 0, precipitationRateInchesPerHour = 0.0, relativeHumidityPercent = 40,
         pressureInHg = 29.9, conditionsDescription = "Mainly Clear", timestampEpochMs = at
     )
@@ -31,7 +31,8 @@ class WeatherResilienceTest {
     private fun hour(at: Long, gust: Double = 9.0) = HourlyForecastInterval(
         timestampEpochMs = at, temperatureF = 60.0, windSpeedMph = 6.0, windGustMph = gust, windDirectionDegrees = 210,
         visibilityStatuteMiles = 10.0, cloudCeilingFt = null, precipitationProbabilityPercent = 0,
-        precipitationRateInchesPerHour = 0.0, conditionsDescription = "Clear Sky"
+        precipitationRateInchesPerHour = 0.0, conditionsDescription = "Clear Sky",
+        cloudCoverPercent = 15, lowCloudCoverPercent = 10
     )
 
     // ---------- Forecast blocks ----------

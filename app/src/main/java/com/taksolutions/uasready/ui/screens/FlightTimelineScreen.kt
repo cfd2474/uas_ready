@@ -179,7 +179,7 @@ fun FlightTimelineScreen(
                                 Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(statusColor))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = worstIntervalStatus.name,
+                                    text = worstIntervalStatus.label,
                                     style = MaterialTheme.typography.labelMedium.copy(color = statusColor, fontWeight = FontWeight.Bold)
                                 )
                             }

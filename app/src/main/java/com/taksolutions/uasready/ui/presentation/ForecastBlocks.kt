@@ -1,5 +1,6 @@
 package com.taksolutions.uasready.ui.presentation
 
+import com.taksolutions.uasready.domain.engine.CloudCeiling
 import com.taksolutions.uasready.domain.model.AircraftLimitations
 import com.taksolutions.uasready.domain.model.AssessmentStatus
 import com.taksolutions.uasready.domain.model.HourlyForecastInterval
@@ -18,8 +19,9 @@ data class ForecastBlockConditions(
     val windGustMph: Double,
     val windDirectionDegrees: Int,
     val windDirectionCardinal: String,
-    val cloudCoverPercent: Int,
+    val cloudCoverPercent: Int?,
     val cloudCeilingFt: Double?,
+    val lowCloudCoverPercent: Int?,
     val precipitationProbabilityPercent: Int,
     val precipitationRateInchesPerHour: Double,
     val precipitationType: PrecipitationType,
@@ -81,6 +83,7 @@ object ForecastBlocks {
         windDirectionCardinal = degreesToCardinal(o.windDirectionDegrees),
         cloudCoverPercent = o.cloudCoverPercent,
         cloudCeilingFt = o.cloudCeilingFt,
+        lowCloudCoverPercent = o.lowCloudCoverPercent,
         precipitationProbabilityPercent = o.precipitationProbabilityPercent,
         precipitationRateInchesPerHour = o.precipitationRateInchesPerHour,
         precipitationType = o.precipitationType,
@@ -93,8 +96,9 @@ object ForecastBlocks {
         windGustMph = h.windGustMph,
         windDirectionDegrees = h.windDirectionDegrees,
         windDirectionCardinal = degreesToCardinal(h.windDirectionDegrees),
-        cloudCoverPercent = if (h.cloudCeilingFt != null) 75 else 15,
+        cloudCoverPercent = h.cloudCoverPercent,
         cloudCeilingFt = h.cloudCeilingFt,
+        lowCloudCoverPercent = h.lowCloudCoverPercent,
         precipitationProbabilityPercent = h.precipitationProbabilityPercent,
         precipitationRateInchesPerHour = h.precipitationRateInchesPerHour,
         precipitationType = h.precipitationType,
@@ -108,8 +112,17 @@ object ForecastBlocks {
         c.tempF <= l.minOperatingTempF + 5.0 || c.tempF >= l.maxOperatingTempF - 5.0 -> AssessmentStatus.CAUTION
         c.windGustMph >= l.maxGustSpeedMph - 5.0 || c.windSpeedMph >= l.maxSustainedWindSpeedMph - 4.0 -> AssessmentStatus.CAUTION
         c.precipitationProbabilityPercent >= 30 || (c.cloudCeilingFt != null && c.cloudCeilingFt < 1000.0) -> AssessmentStatus.CAUTION
+        c.cloudCeilingFt == null && CloudCeiling.status(c.lowCloudCoverPercent) != AssessmentStatus.GO -> AssessmentStatus.CAUTION
         else -> AssessmentStatus.GO
     }
+
+    /** Ceiling line of a block: a reported height, or what low cloud says; never "Unlimited" without data. */
+    fun ceilingText(c: ForecastBlockConditions): String = c.cloudCeilingFt?.let { "${it.toInt()} ft" }
+        ?: when (CloudCeiling.classify(c.lowCloudCoverPercent)) {
+            CloudCeiling.Unreported.NO_LOW_CEILING -> "No low ceiling"
+            CloudCeiling.Unreported.LOW_CLOUD_HEIGHT_UNKNOWN -> "Low cloud ${c.lowCloudCoverPercent}%"
+            CloudCeiling.Unreported.NO_CLOUD_DATA -> "Not reported"
+        }
 
     fun degreesToCardinal(degrees: Int): String {
         val directions = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")

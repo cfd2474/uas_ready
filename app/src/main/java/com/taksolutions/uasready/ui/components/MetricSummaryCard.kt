@@ -82,7 +82,7 @@ fun SquareMetricCard(
                         color = statusColor.copy(alpha = 0.15f)
                     ) {
                         Text(
-                            text = status.name,
+                            text = status.label,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = statusColor,

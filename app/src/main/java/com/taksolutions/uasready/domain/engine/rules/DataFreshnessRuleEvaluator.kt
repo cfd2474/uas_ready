@@ -20,7 +20,7 @@ class DataFreshnessRuleEvaluator : CategoryRuleEvaluator {
                     title = "No Internet Connection",
                     inputValueFormatted = "Offline",
                     thresholdFormatted = "Active Connection Mandatory",
-                    explanation = "UASReady requires an active data connection to certify flight safety. Offline cached evaluations are strictly disabled for aviation safety."
+                    explanation = "UASReady needs a live data connection to assess a flight as GO. Recently downloaded airspace, national-security and weather data may still be shown to help you plan; it is marked as cached and never makes a flight GO."
                 )
             )
             return CategoryAssessment(

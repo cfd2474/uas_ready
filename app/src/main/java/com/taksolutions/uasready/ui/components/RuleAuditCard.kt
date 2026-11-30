@@ -71,7 +71,7 @@ fun RuleAuditCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = rule.status.name,
+                            text = rule.status.label,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 color = statusColor,
                                 fontSize = 11.sp

@@ -143,7 +143,7 @@ fun AssessmentDetailScreen(
                                         .padding(horizontal = 8.dp, vertical = 2.dp)
                                 ) {
                                     Text(
-                                        text = assessment.overallStatus.name,
+                                        text = assessment.overallStatus.label,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             color = Color.White,
                                             fontWeight = FontWeight.Black,
@@ -320,7 +320,7 @@ fun AssessmentDetailScreen(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = block.status.name.replace('_', ' '),
+                                            text = block.status.label,
                                             style = MaterialTheme.typography.labelMedium.copy(
                                                 color = block.status.toColor(),
                                                 fontWeight = FontWeight.Bold,
@@ -397,11 +397,11 @@ fun AssessmentDetailScreen(
                                             )
                                         }
                                         Text(
-                                            text = if (c.cloudCeilingFt != null) "${c.cloudCeilingFt.roundToInt()} ft" else "Unlimited",
+                                            text = ForecastBlocks.ceilingText(c),
                                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 11.sp)
                                         )
                                         Text(
-                                            text = "${c.cloudCoverPercent}% Cover",
+                                            text = c.cloudCoverPercent?.let { "$it% Cover" } ?: "Cover not reported",
                                             style = MaterialTheme.typography.labelSmall.copy(color = TextMuted, fontSize = 9.sp)
                                         )
                                     }
@@ -427,7 +427,7 @@ fun AssessmentDetailScreen(
                                             )
                                         }
                                         Text(
-                                            text = if (c.precipitationType == PrecipitationType.NONE) "0% • None" else "${c.precipitationProbabilityPercent}% ${c.precipitationType.name}",
+                                            text = if (c.precipitationType == PrecipitationType.NONE) "0% • None" else "${c.precipitationProbabilityPercent}% ${c.precipitationType.label}",
                                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 11.sp)
                                         )
                                         Text(
@@ -478,7 +478,7 @@ fun AssessmentDetailScreen(
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = catAssessment.status.name,
+                                text = catAssessment.status.label,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     color = catAssessment.status.toColor(),
                                     fontSize = 9.sp,

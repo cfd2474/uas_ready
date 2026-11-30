@@ -9,6 +9,15 @@ enum class AssessmentStatus {
     NO_GO,
     DATA_UNAVAILABLE;
 
+    /** How the status is written for people: "NO-GO", "DATA UNAVAILABLE" (never the enum name). */
+    val label: String
+        get() = when (this) {
+            GO -> "GO"
+            CAUTION -> "CAUTION"
+            NO_GO -> "NO-GO"
+            DATA_UNAVAILABLE -> "DATA UNAVAILABLE"
+        }
+
     val priority: Int
         get() = when (this) {
             DATA_UNAVAILABLE -> 4 // Critical: missing connectivity/data must block false GO

@@ -2,6 +2,7 @@ package com.taksolutions.uasready.domain.engine.rules
 
 import com.taksolutions.uasready.domain.engine.AssessmentContext
 import com.taksolutions.uasready.domain.engine.CategoryRuleEvaluator
+import com.taksolutions.uasready.domain.engine.CloudCeiling
 import com.taksolutions.uasready.domain.model.*
 
 class WeatherRuleEvaluator(
@@ -112,16 +113,40 @@ class WeatherRuleEvaluator(
                 )
             }
         } else {
+            // No ceiling height reported (Open-Meteo has none): judge from low cloud cover, never assume clear.
+            val low = weather.lowCloudCoverPercent
+            val required = String.format(java.util.Locale.US, ">= %.0f ft AGL", minRequiredCeiling)
+            val confirm = String.format(java.util.Locale.US, "Confirm the ceiling is at least %.0f ft AGL (nearest airport METAR or visually) before flight.", minRequiredCeiling)
             rules.add(
-                RuleResult(
-                    ruleId = "WX-CEIL-004",
-                    category = category,
-                    status = AssessmentStatus.GO,
-                    title = "Cloud Ceiling",
-                    inputValueFormatted = "Clear / Unlimited",
-                    thresholdFormatted = ">= 500 ft above flight",
-                    explanation = "No restrictive cloud ceiling detected."
-                )
+                when (CloudCeiling.classify(low)) {
+                    CloudCeiling.Unreported.NO_LOW_CEILING -> RuleResult(
+                        ruleId = "WX-CEIL-004",
+                        category = category,
+                        status = AssessmentStatus.GO,
+                        title = "Cloud Ceiling",
+                        inputValueFormatted = "No low ceiling (low cloud $low%)",
+                        thresholdFormatted = ">= 500 ft above flight",
+                        explanation = "Low cloud below 3 km covers $low% of the sky: no broken or overcast low layer that could form a ceiling."
+                    )
+                    CloudCeiling.Unreported.LOW_CLOUD_HEIGHT_UNKNOWN -> RuleResult(
+                        ruleId = "WX-CEIL-005",
+                        category = category,
+                        status = AssessmentStatus.CAUTION,
+                        title = "Low Cloud, Ceiling Height Not Reported",
+                        inputValueFormatted = "Low cloud $low%",
+                        thresholdFormatted = required,
+                        explanation = "Broken or overcast cloud (or fog) below 3 km covers $low% of the sky, but its height is not reported. $confirm"
+                    )
+                    CloudCeiling.Unreported.NO_CLOUD_DATA -> RuleResult(
+                        ruleId = "WX-CEIL-006",
+                        category = category,
+                        status = AssessmentStatus.CAUTION,
+                        title = "Cloud Ceiling Not Reported",
+                        inputValueFormatted = "Not reported",
+                        thresholdFormatted = required,
+                        explanation = "The weather source did not report cloud cover or ceiling. $confirm"
+                    )
+                }
             )
         }
 

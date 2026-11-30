@@ -30,8 +30,8 @@ class LiveWeatherRepository(
         try {
             val url = "https://api.open-meteo.com/v1/forecast?" +
                     "latitude=$latitude&longitude=$longitude" +
-                    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility" +
-                    "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m" +
+                    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,cloud_cover,cloud_cover_low" +
+                    "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,cloud_cover_low" +
                     "&wind_speed_unit=mph&precipitation_unit=inch&temperature_unit=fahrenheit&forecast_days=2"
 
             val request = Request.Builder()
@@ -73,8 +73,10 @@ class LiveWeatherRepository(
                 windGustMph = windGustMph,
                 windDirectionDegrees = windDir,
                 visibilityStatuteMiles = visibilitySM,
-                cloudCoverPercent = if (weatherCode > 2) 75 else 20,
-                cloudCeilingFt = if (weatherCode in 51..99) 1200.0 else null,
+                // Open-Meteo reports cloud cover by level but no cloud base: no ceiling height is invented.
+                cloudCoverPercent = currentJson.intOrNull("cloud_cover"),
+                cloudCeilingFt = null,
+                lowCloudCoverPercent = currentJson.intOrNull("cloud_cover_low"),
                 precipitationProbabilityPercent = if (precipIn > 0) 90 else 5,
                 precipitationRateInchesPerHour = precipIn,
                 precipitationType = precipType,
@@ -98,6 +100,8 @@ class LiveWeatherRepository(
             val precipRatesArray = hourlyJson.getJSONArray("precipitation")
             val weatherCodesArray = hourlyJson.getJSONArray("weather_code")
             val visibilitiesArray = hourlyJson.optJSONArray("visibility")
+            val cloudCoverArray = hourlyJson.optJSONArray("cloud_cover")
+            val lowCloudArray = hourlyJson.optJSONArray("cloud_cover_low")
 
             val forecastIntervals = mutableListOf<HourlyForecastInterval>()
             val count = Math.min(timesArray.length(), 24) // next 24 hours
@@ -126,7 +130,9 @@ class LiveWeatherRepository(
                         windGustMph = windGustsArray.getDouble(i),
                         windDirectionDegrees = windDirsArray.getInt(i),
                         visibilityStatuteMiles = hVisSM,
-                        cloudCeilingFt = if (hCode in 51..99) 1500.0 else null,
+                        cloudCeilingFt = null,
+                        cloudCoverPercent = cloudCoverArray?.intOrNull(i),
+                        lowCloudCoverPercent = lowCloudArray?.intOrNull(i),
                         precipitationProbabilityPercent = hPrecipProb,
                         precipitationRateInchesPerHour = precipRatesArray.getDouble(i),
                         precipitationType = hPrecipType,
@@ -147,6 +153,12 @@ class LiveWeatherRepository(
             Result.failure(e)
         }
     }
+
+    private fun JSONObject.intOrNull(key: String): Int? =
+        if (has(key) && !isNull(key)) optDouble(key).takeIf { !it.isNaN() }?.toInt() else null
+
+    private fun org.json.JSONArray.intOrNull(index: Int): Int? =
+        if (index < length() && !isNull(index)) optDouble(index).takeIf { !it.isNaN() }?.toInt() else null
 
     private fun mapWeatherCodeToPrecipType(code: Int): PrecipitationType {
         return when (code) {

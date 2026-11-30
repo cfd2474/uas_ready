@@ -175,6 +175,20 @@ Where official documentation and observation disagree, both are kept.
 - A cell counts as "LAANC available" when any of its facilities has `APTn_LAANC` = 1. At 0 ft the map card says "no automatic approval at 0 ft" (automatic approval is up to the ceiling, so it authorizes nothing there).
 - Cache: a snapshot fetched < 24 h ago whose box still surrounds the point (≥ 0.45° inside its edge) is used without a network call; after a live failure, snapshots up to 56 days old (one FAA cycle) are used. Both are marked cached.
 
+## Open-Meteo Forecast API (weather)
+
+- **Endpoint:** `https://api.open-meteo.com/v1/forecast?latitude=..&longitude=..&current=..&hourly=..`
+- **Source:** https://open-meteo.com/en/docs
+- **Used by:** `LiveWeatherRepository`.
+
+| Fact | Status |
+|---|---|
+| `cloud_cover` is the total cloud cover as an area fraction, in %. | 📄 docs; ✅ returned for current and hourly, 2026-11-29 |
+| `cloud_cover_low` is "low level clouds and fog up to 3 km altitude", in %. `cloud_cover_mid` covers 3–8 km and `cloud_cover_high` from 8 km. | 📄 docs; ✅ returned, 2026-11-29 |
+| There is **no cloud base or ceiling height** variable, so the app reports no ceiling height. A ceiling is judged from `cloud_cover_low` ≥ 50 % (broken/overcast), and its height is unknown. | 📄 docs (no such variable listed) |
+| The app's request (current and 2 days hourly) returns 200 in about 0.25 s from a home LAN. No auth is needed. | ✅ 2026-11-29 |
+| An MDM policy on a Knox tablet (ATLAS) silently broke both Open-Meteo calls: weather failed with no log, and elevation gave "Read timed out". TCP 443 still connected. Removing the policies fixed it. Which policy was responsible is unknown. | ✅ 2026-11-29 (Tab S10 FE) |
+
 ## Open-Meteo Elevation API
 
 - **Endpoint:** `https://api.open-meteo.com/v1/elevation?latitude=..&longitude=..` (up to 100 coordinates per call, metres)
