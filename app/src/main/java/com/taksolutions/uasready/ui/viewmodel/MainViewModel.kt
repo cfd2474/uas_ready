@@ -32,7 +32,9 @@ data class MainUiState(
     val isPilotSelectionPending: Boolean = true,
     val showFirstTimeFleetSetup: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.AUTO,
-    val currentLocation: LocationInfo = LocationInfo.defaultLocation(),
+    val currentLocation: LocationInfo = LocationInfo.unknown(),
+    /** The last refresh found no GPS fix, so nothing was assessed. */
+    val locationUnavailable: Boolean = false,
     val flightWindow: FlightWindow = FlightWindow.defaultTwoHours(),
     val plannedAltitudeAglFt: Double = 400.0,
     val isLiveLoading: Boolean = false,
@@ -251,6 +253,26 @@ class MainViewModel @JvmOverloads constructor(
             }
 
             val state = _uiState.value
+            if (!state.currentLocation.hasFix) {
+                // Never assess a place the user is not at (chunk 15): wait for a real fix.
+                Log.w(TAG, "No GPS fix: not assessing")
+                _uiState.update {
+                    it.copy(
+                        isLiveLoading = false,
+                        locationUnavailable = true,
+                        assessmentResult = null,
+                        weatherObservation = null,
+                        weatherForecast = null,
+                        airspaceInfo = null,
+                        uasfmGrid = null,
+                        estimatedGnss = null,
+                        telemetryFreshness = null,
+                        lastRefreshAttemptEpochMs = System.currentTimeMillis()
+                    )
+                }
+                return@launch
+            }
+            _uiState.update { it.copy(locationUnavailable = false) }
             val lat = state.currentLocation.latitude
             val lon = state.currentLocation.longitude
 

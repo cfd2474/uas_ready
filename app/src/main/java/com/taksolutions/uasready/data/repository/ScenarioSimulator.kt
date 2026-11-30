@@ -19,11 +19,25 @@ enum class SimulationScenario(val title: String, val description: String) {
 
 object ScenarioSimulator {
 
+    /** Fixed point for simulated scenarios and tests only (Ontario Intl Airport, KONT). Never used for a real assessment. */
+    val DEMO_LOCATION = LocationInfo(
+        latitude = 34.0560,
+        longitude = -117.6012,
+        elevationFt = 944.0,
+        displayName = "Demo location",
+        isGpsDerived = false,
+        ctafFrequency = "120.6",
+        ctafType = "TOWER",
+        nearestAirportIdent = "KONT",
+        nearestAirportName = "Ontario International Airport",
+        nearestAirportDistanceNm = 0.3
+    )
+
     fun generateContext(
         scenario: SimulationScenario,
         aircraft: Aircraft = Aircraft.getDefault(),
         pilot: Pilot = Pilot.getDefault(),
-        location: LocationInfo = LocationInfo.defaultLocation()
+        location: LocationInfo = DEMO_LOCATION
     ): AssessmentContext {
         val now = System.currentTimeMillis()
         val flightWindow = FlightWindow.defaultTwoHours(now)

@@ -109,6 +109,29 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
+### Chunk 15 — No assessment without a GPS fix → v1.5.4; scrub published tags (owner 2026-11-29: "go ahead with chunk 15, rewrite the info on the tags") — IN PROGRESS
+1. `LocationInfo.defaultLocation()` (a fixed city, assessed whenever GPS failed) is replaced by `LocationInfo.unknown()` and `hasFix`. ScenarioSimulator gets an explicit `DEMO_LOCATION` (KONT) for demos and tests.
+2. `fetchLiveData`: with no fix, nothing is assessed; state is cleared and `locationUnavailable = true`. Home shows a "NO GPS FIX • NOT ASSESSED" banner. The map shows the US and no marker until a fix.
+3. Tests, full suite, emulator: GPS off, then a fix.
+4. Release v1.5.4: version, notes, tag kept local until the history rewrite.
+5. History rewrite (`git filter-repo --replace-text`), after a backup mirror:
+   - device serials become model names;
+   - the test city and agency names become neutral names in docs and tests;
+   - FAA airport data (KAJO) is untouched;
+   - all tags are re-pointed.
+6. Owner force-pushes `main` and all tags (Claude is blocked). Claude then verifies, publishes the v1.5.4 GitHub release, and checks that the existing releases follow their tags.
+Progress:
+- Steps 1–4 done.
+  - `LocationInfo.unknown()` and `hasFix`; `ScenarioSimulator.DEMO_LOCATION`.
+  - The `fetchLiveData` gate; `NoGpsFixBanner` and `NoGpsFixText`.
+  - "CTAF: no location yet"; the weather card says "Waiting for GPS fix".
+  - The map shows the US and no marker until a fix.
+- `NoGpsFixTest`: 2 tests. Suite: 171 passed.
+- Emulator, location off on a cold start: log "No GPS fix: not assessing", the banner shows, and no airspace or weather is fetched. Location on: assessed normally.
+- v1.5.4 (Build 63) built; tag local only.
+- Seen on the emulator: Open-Meteo read timeouts on 2 of 4 refreshes. The 30-min cache served correctly. Host requests take about 0.12 s, so this is emulator networking.
+- Open: a GPS fix taken earlier in the session is reused without an age limit (LocationInfo has no timestamp).
+
 ### GitHub history replaced (owner ran the force-push, 2026-11-29)
 - GitHub `main` = local rewritten `main` (`b9a6764`). It no longer contains the password literal. Only branch: `main`.
 - Orphan tags `v1.5.6`–`v1.5.8` deleted on GitHub and locally.

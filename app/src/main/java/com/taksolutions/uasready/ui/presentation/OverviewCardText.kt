@@ -28,8 +28,10 @@ object OverviewCardText {
         assessment: AssessmentResult?,
         observation: WeatherObservation?,
         failureReason: String? = null,
-        nowEpochMs: Long = System.currentTimeMillis()
+        nowEpochMs: Long = System.currentTimeMillis(),
+        awaitingLocation: Boolean = false
     ): CardText {
+        if (observation == null && awaitingLocation) return CardText(NO_LIVE_DATA, "Waiting for GPS fix")
         if (observation == null) return CardText(NO_LIVE_DATA, failureReason?.let { "Weather service: $it" } ?: "Weather service unreachable")
         val temp = assessment.rule { it.ruleId.startsWith("WX-TEMP") || it.ruleId.startsWith("AC-TEMP") }
         val gust = assessment.rule { it.ruleId.startsWith("WX-GUST") || it.ruleId.startsWith("AC-GUST") }

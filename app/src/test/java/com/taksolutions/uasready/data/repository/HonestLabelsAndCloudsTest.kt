@@ -91,7 +91,7 @@ class HonestLabelsAndCloudsTest {
     private fun context(weather: WeatherObservation?, hasInternet: Boolean = true) = AssessmentContext(
         aircraft = Aircraft.getDefault(), pilot = Pilot.getDefault(), weather = weather, forecast = null,
         spaceWeather = null, airspace = null, sunData = null, flightWindow = FlightWindow.defaultTwoHours(),
-        location = LocationInfo.defaultLocation(), hasInternetConnection = hasInternet
+        location = ScenarioSimulator.DEMO_LOCATION, hasInternetConnection = hasInternet
     )
 
     private fun ceilingRule(o: WeatherObservation) =

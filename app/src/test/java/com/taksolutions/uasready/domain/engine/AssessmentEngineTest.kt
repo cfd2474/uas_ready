@@ -1,5 +1,6 @@
 package com.taksolutions.uasready.domain.engine
 
+import com.taksolutions.uasready.data.repository.ScenarioSimulator
 import com.taksolutions.uasready.domain.model.*
 import org.junit.Assert.*
 import org.junit.Before
@@ -22,7 +23,7 @@ class AssessmentEngineTest {
         engine = AssessmentEngine()
         defaultAircraft = Aircraft.PRESETS.first { it.id == "dji_m350_rtk" } // Max wind 26.8 MPH, temp -4F to 122F
         defaultPilot = Pilot.getDefault()
-        defaultLocation = LocationInfo.defaultLocation()
+        defaultLocation = ScenarioSimulator.DEMO_LOCATION
 
         val now = System.currentTimeMillis()
         defaultFlightWindow = FlightWindow(

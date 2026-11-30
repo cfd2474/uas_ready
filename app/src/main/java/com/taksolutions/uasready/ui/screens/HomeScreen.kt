@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.taksolutions.uasready.ui.presentation.NoGpsFixText
 import com.taksolutions.uasready.domain.model.AssessmentCategory
 import com.taksolutions.uasready.domain.model.AssessmentStatus
 import com.taksolutions.uasready.ui.components.SquareMetricCard
@@ -78,7 +79,9 @@ fun HomeScreen(
             Column {
                 Spacer(modifier = Modifier.height(4.dp))
 
-                if (assessment != null && !uiState.isLiveLoading) {
+                if (uiState.locationUnavailable && !uiState.isLiveLoading) {
+                    NoGpsFixBanner()
+                } else if (assessment != null && !uiState.isLiveLoading) {
                     StatusBanner(
                         assessmentResult = assessment,
                         onTap = { onNavigateToAssessment(null) }
@@ -133,7 +136,7 @@ fun HomeScreen(
             val tempRule = assessment?.allRuleResults?.firstOrNull { it.ruleId.startsWith("WX-TEMP") || it.ruleId.startsWith("AC-TEMP") }
             val gustRule = assessment?.allRuleResults?.firstOrNull { it.ruleId.startsWith("WX-GUST") || it.ruleId.startsWith("AC-GUST") }
             val windRule = assessment?.allRuleResults?.firstOrNull { it.ruleId.startsWith("WX-WIND") || it.ruleId.startsWith("AC-WIND") }
-            val weatherText = OverviewCardText.weather(assessment, uiState.weatherObservation, uiState.weatherFailureReason)
+            val weatherText = OverviewCardText.weather(assessment, uiState.weatherObservation, uiState.weatherFailureReason, awaitingLocation = uiState.locationUnavailable)
             val weatherWorstStatus = listOfNotNull(
                 weatherCat?.status,
                 tempRule?.status,
@@ -247,6 +250,35 @@ fun HomeScreen(
         // Bottom spacing
         item(span = { GridItemSpan(maxLineSpan) }) {
             Spacer(modifier = Modifier.height(14.dp))
+        }
+    }
+}
+
+/** Shown when the last refresh had no GPS fix: nothing is assessed until one arrives. */
+@Composable
+fun NoGpsFixBanner(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(AviationDarkCard)
+            .border(1.5.dp, AssessmentStatus.DATA_UNAVAILABLE.toColor(), RoundedCornerShape(10.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Column {
+            Text(
+                text = NoGpsFixText.TITLE,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = AssessmentStatus.DATA_UNAVAILABLE.toColor(),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp
+                )
+            )
+            Text(
+                text = NoGpsFixText.DETAIL,
+                style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary, fontSize = 11.sp)
+            )
         }
     }
 }

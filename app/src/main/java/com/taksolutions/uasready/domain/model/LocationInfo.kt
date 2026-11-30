@@ -27,6 +27,7 @@ data class LocationInfo(
 
     val ctafDisplay: String
         get() = when {
+            latitude == 0.0 && longitude == 0.0 -> "CTAF: no location yet"
             ctafFrequency != null && nearestAirportIdent != null && nearestAirportDistanceNm != null ->
                 "CTAF $ctafFrequency MHz • $nearestAirportIdent (${String.format(java.util.Locale.US, "%.1f", nearestAirportDistanceNm)} NM)"
             ctafFrequency != null && nearestAirportIdent != null ->
@@ -37,19 +38,15 @@ data class LocationInfo(
                 "CTAF 122.800 MHz (Multicom/Unicom)"
         }
 
+    /** True when this is a real fix the assessment may use (GPS). An unknown location is never assessed. */
+    val hasFix: Boolean
+        get() = isGpsDerived
+
     companion object {
-        fun defaultLocation(): LocationInfo = LocationInfo(
-            latitude = 33.8753,
-            longitude = -117.5664,
-            elevationFt = 0.0,
-            displayName = "Anytown, CA",
-            accuracyMeters = 0.0f,
-            isGpsDerived = false,
-            ctafFrequency = "120.6",
-            ctafType = "TOWER",
-            nearestAirportIdent = "KONT",
-            nearestAirportName = "Ontario International Airport",
-            nearestAirportDistanceNm = 0.3
-        )
+        /**
+         * Before the first GPS fix. Deliberately not a real place: earlier code used a fixed city here
+         * and assessed it whenever GPS failed, showing another place's airspace and weather.
+         */
+        fun unknown(): LocationInfo = LocationInfo(latitude = 0.0, longitude = 0.0, isGpsDerived = false)
     }
 }

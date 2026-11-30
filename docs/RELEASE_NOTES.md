@@ -3,6 +3,19 @@
 Newest first. Each release has one `## vX.Y.Z — YYYY-MM-DD` section, written for pilots.
 `ReleaseNotesTest` fails if the newest section is not the version in `version.properties`.
 
+## v1.5.4 — 2026-11-29
+
+### Google Play "What's new" (≤ 500 characters)
+
+```
+• Fixed: without a GPS fix, UASReady assessed a built-in default location instead of yours. It now waits for a fix and says "No GPS fix • Not assessed"
+• The map no longer shows a launch point until your location is known
+```
+
+### Fixed
+- **Never assesses a place you're not at.** If the device couldn't get a GPS fix (location off, no permission, or no satellites), UASReady still ran a full check, with airspace, weather and daylight for a fixed built-in location, and showed it as your location. It now checks nothing until it has your location. The banner says "No GPS fix • Not assessed", with what to do, and the cards say "Waiting for GPS fix".
+- **No made-up location details.** Before a fix, the Location card says "Searching for satellites…" and "CTAF: no location yet" instead of a default frequency, and the map shows the whole US without a launch-point marker.
+
 ## v1.5.3 — 2026-11-29
 
 ### Google Play "What's new" (≤ 500 characters)

@@ -175,8 +175,13 @@ fun MapScreen(
                     setTileSource(STREET_TILE_SOURCE)
                     setMultiTouchControls(true)
                     setBuiltInZoomControls(false)
-                    controller.setZoom(12.8)
-                    controller.setCenter(GeoPoint(loc.latitude, loc.longitude))
+                    if (loc.hasFix) {
+                        controller.setZoom(12.8)
+                        controller.setCenter(GeoPoint(loc.latitude, loc.longitude))
+                    } else {
+                        controller.setZoom(4.0) // no fix yet: show the US, not 0°, 0°
+                        controller.setCenter(GeoPoint(39.5, -98.35))
+                    }
                     overlayController = MapOverlayController(
                         mapView = this,
                         markerIcons = BitmapMarkerIcons(context),
@@ -199,8 +204,8 @@ fun MapScreen(
                         BasemapType.HYBRID -> HYBRID_TILE_SOURCE
                     }
                 )
-                c.setUserLocation(loc.latitude, loc.longitude, "Launch Point: ${loc.displayName}", "Coordinates: ${loc.formattedCoordinates}")
-                if (shouldRecenterMap) {
+                if (loc.hasFix) c.setUserLocation(loc.latitude, loc.longitude, "Launch Point: ${loc.displayName}", "Coordinates: ${loc.formattedCoordinates}")
+                if (shouldRecenterMap && loc.hasFix) {
                     c.recenter(loc.latitude, loc.longitude)
                     shouldRecenterMap = false
                 }

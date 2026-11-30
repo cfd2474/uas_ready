@@ -146,7 +146,7 @@ class WeatherResilienceTest {
             aircraft = Aircraft.getDefault(), pilot = Pilot.getDefault(),
             weather = obs(System.currentTimeMillis() - 2 * minute).copy(isStale = true), forecast = null,
             spaceWeather = null, airspace = null, sunData = null, flightWindow = FlightWindow.defaultTwoHours(),
-            location = LocationInfo.defaultLocation()
+            location = ScenarioSimulator.DEMO_LOCATION
         )
         val wx = r.evaluate(ctx).ruleResults.first { it.ruleId.startsWith("DAT-WX") }
         assertEquals("DAT-WX-001" to AssessmentStatus.CAUTION, wx.ruleId to wx.status)
@@ -159,7 +159,7 @@ class WeatherResilienceTest {
         fun ctx(o: WeatherObservation) = com.taksolutions.uasready.domain.engine.AssessmentContext(
             aircraft = Aircraft.getDefault(), pilot = Pilot.getDefault(), weather = o, forecast = null,
             spaceWeather = null, airspace = null, sunData = null, flightWindow = FlightWindow.defaultTwoHours(),
-            location = LocationInfo.defaultLocation()
+            location = ScenarioSimulator.DEMO_LOCATION
         )
         val cached = evaluator.evaluate(ctx(obs(start).copy(isStale = true)))
         assertEquals(AssessmentStatus.CAUTION, cached.status)
