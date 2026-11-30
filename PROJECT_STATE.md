@@ -131,6 +131,12 @@ Progress:
 - v1.5.4 (Build 63) built; tag local only.
 - Seen on the emulator: Open-Meteo read timeouts on 2 of 4 refreshes. The 30-min cache served correctly. Host requests take about 0.12 s, so this is emulator networking.
 - Open: a GPS fix taken earlier in the session is reused without an age limit (LocationInfo has no timestamp).
+- Step 5 done (2026-11-29). Backups first: `D:/Projects/cursor/UAS_Ready_backup_2026-11-29.git` (mirror, 26 refs), and `UAS_Ready_backup_2026-11-29_files` (CLAUDE.md, local.properties, version.properties, releases/, bundle/).
+  - `git filter-repo --replace-text` with 25 literal rules (scratchpad `scrub-replacements.txt`).
+  - Afterwards, all history contains only the KAJO airport name ("Corona Municipal" / "Corona Muni"), which is kept on purpose. No serials; no city or agency text.
+  - App code is identical to before. All 23 tags re-pointed (22 old plus v1.5.4); none contains the old password. 171 tests pass.
+  - filter-repo removed `origin`; it has been re-added.
+- Step 6: owner to run `git push --force-with-lease=main:ec9b30bb2158cf7372ac6abace4fcf344305cb76 origin main` and `git push --force origin --tags`.
 
 ### GitHub history replaced (owner ran the force-push, 2026-11-29)
 - GitHub `main` = local rewritten `main` (`b9a6764`). It no longer contains the password literal. Only branch: `main`.
