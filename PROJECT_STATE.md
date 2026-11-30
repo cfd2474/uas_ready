@@ -139,6 +139,7 @@ Progress:
 - Step 6 done.
   - The owner force-pushed `main` and all tags. GitHub `main` and all 23 tags equal local, verified with ls-remote.
   - Old releases v1.4.0–v1.5.3 still carry their APK and SHA256SUMS assets; the v1.5.3 download is byte-identical.
+  - Devices 2026-11-29: v1.5.4 installed in place on the Tab S10 FE and Tab S10+. With a GPS fix they assess normally (Class G, groundFt 1230/1233, live weather). No "No GPS fix", weather-error or FATAL lines. XCover6 not attached.
   - v1.5.4 GitHub release published. APK SHA-256 57ed9822e71001ef0b622a682d522242f03ae086e2dd2723fe9555b7ba3a360e, anonymous download verified, same signing cert.
   - Remaining copies of the old history exist only in PR #1–#7 refs on GitHub; purging them needs GitHub Support. Pre-rewrite copies also sit in the local backup mirrors (2026-11-04, 2026-11-29). Keep or delete them as the owner decides.
 
