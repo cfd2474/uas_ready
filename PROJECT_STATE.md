@@ -109,6 +109,13 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
+### GitHub history replaced (owner ran the force-push, 2026-11-29)
+- GitHub `main` = local rewritten `main` (`b9a6764`). It no longer contains the password literal. Only branch: `main`.
+- Orphan tags `v1.5.6`–`v1.5.8` deleted on GitHub and locally.
+- **Still open:** GitHub tags `v1.3.33`–`v1.3.49` point to pre-rewrite commits that contain the old password (matched by hash, never printed). The local tags are the rewritten ones. The owner must run `git push --force origin v1.3.33 … v1.3.49`; Claude is blocked from force-pushing.
+- After that, pull requests #1–#7 still reference the old commits. Purging them needs a GitHub Support request.
+- `git fetch` warns "would clobber existing tag" for `v1.3.x` until those tags are replaced. That warning is harmless.
+
 ### Repo scrub (owner 2026-11-29: "remove the city and agency references as well") — DONE (not a release)
 - Removed device serial numbers (now model names), the test city and the agency name from tracked docs and tests. Test coordinates are unchanged, so results are the same.
 - Kept: "Corona Municipal Airport" (KAJO) in `airports_ctaf.json` and `airport_warning_zones.db`. That is public FAA airport data the app needs.
