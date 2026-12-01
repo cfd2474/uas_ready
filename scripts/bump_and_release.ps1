@@ -115,8 +115,8 @@ foreach ($apk in $existingCurrentApks) {
     Move-Item -Path $apk.FullName -Destination $targetArchive -Force
 }
 
-# Move existing AABs in bundle/ to bundle/archive/
-$existingBundles = Get-ChildItem -Path $BundleDir -Filter "*.aab"
+# Move existing AABs and R8 mapping files in bundle/ to bundle/archive/
+$existingBundles = @(Get-ChildItem -Path $BundleDir -Filter "*.aab") + @(Get-ChildItem -Path $BundleDir -Filter "*-mapping.txt")
 foreach ($bundle in $existingBundles) {
     $targetBundleArchive = Join-Path $BundleArchiveDir $bundle.Name
     if (Test-Path $targetBundleArchive) {
@@ -160,8 +160,19 @@ $targetBundleName = "UASReady-v$newName.aab"
 $targetBundlePath = Join-Path $BundleDir $targetBundleName
 Copy-Item -Path $builtBundle -Destination $targetBundlePath -Force
 
+# Keep the R8 mapping for this release: it deobfuscates crash stacks from the sideloaded GitHub APK.
+# Play reads its own copy embedded in the AAB. bundle/ is gitignored.
+$builtMapping = Join-Path $ProjectRoot "app\build\outputs\mapping\release\mapping.txt"
+if (-not (Test-Path $builtMapping)) {
+    Write-Error "Could not find R8 mapping at $builtMapping (is isMinifyEnabled on?)"
+    exit 1
+}
+$targetMappingPath = Join-Path $BundleDir "UASReady-v$newName-mapping.txt"
+Copy-Item -Path $builtMapping -Destination $targetMappingPath -Force
+
 Write-Host "`nSigned Release Created Successfully!" -ForegroundColor Green
 Write-Host "Current APK:    $targetApkPath" -ForegroundColor Green
+Write-Host "R8 Mapping:     $targetMappingPath" -ForegroundColor Green
 Write-Host "Current Bundle: $targetBundlePath" -ForegroundColor Green
 
 # Git commit and push if requested

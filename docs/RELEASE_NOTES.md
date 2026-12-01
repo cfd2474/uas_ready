@@ -3,6 +3,21 @@
 Newest first. Each release has one `## vX.Y.Z — YYYY-MM-DD` section, written for pilots.
 `ReleaseNotesTest` fails if the newest section is not the version in `version.properties`.
 
+## v1.5.5 — 2026-12-01
+
+### Google Play "What's new" (≤ 500 characters)
+
+```
+• Fixed: custom aircraft profiles disappeared when the app restarted. They now stay, along with your selection. Profiles you built earlier come back after this update
+• Smaller download: the app is now about 6 MB, down from 16 MB
+```
+
+### Fixed
+- **Custom aircraft now survive a restart.** Profiles made with "Build custom" were saved but never read back, so after the app restarted they were gone and the default aircraft was selected. They now load at startup. Profiles saved by earlier versions are still on the device and reappear after this update.
+
+### Improved
+- **Smaller and faster to install.** The app is optimized for release (Google Play code optimization): the download is about 6 MB, down from 16 MB.
+
 ## v1.5.4 — 2026-11-29
 
 ### Google Play "What's new" (≤ 500 characters)

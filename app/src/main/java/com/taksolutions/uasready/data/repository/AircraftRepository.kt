@@ -1,6 +1,7 @@
 package com.taksolutions.uasready.data.repository
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.taksolutions.uasready.domain.model.Aircraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,14 +18,20 @@ interface AircraftRepository {
 }
 
 class PersistentAircraftRepository(
-    private val context: Context? = null
+    private val prefs: SharedPreferences? = null
 ) : AircraftRepository {
 
-    private val prefs = context?.getSharedPreferences("uas_ready_aircraft_prefs", Context.MODE_PRIVATE)
+    constructor(context: Context) :
+        this(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
 
-    private val allAircraft = mutableListOf<Aircraft>().apply {
+    // Built in two steps: custom aircraft used to be loaded from inside this initializer, before the
+    // property was assigned, which threw (swallowed) and dropped every custom aircraft on restart.
+    private val allAircraft: MutableList<Aircraft> = mutableListOf<Aircraft>().apply {
         addAll(Aircraft.PRESETS)
-        loadCustomAircraft()
+    }
+
+    init {
+        allAircraft.addAll(loadCustomAircraft())
     }
 
     private val _aircraftListState = MutableStateFlow<List<Aircraft>>(allAircraft.toList())
@@ -85,18 +92,21 @@ class PersistentAircraftRepository(
         }
     }
 
-    private fun loadCustomAircraft() {
-        if (prefs == null) return
-        val json = prefs.getString("custom_aircraft_list", null) ?: return
-        try {
-            val customList = Json.decodeFromString(
+    private fun loadCustomAircraft(): List<Aircraft> {
+        val json = prefs?.getString("custom_aircraft_list", null) ?: return emptyList()
+        return try {
+            Json.decodeFromString(
                 kotlinx.serialization.builtins.ListSerializer(Aircraft.serializer()),
                 json
             )
-            allAircraft.addAll(customList)
         } catch (e: Exception) {
             e.printStackTrace()
+            emptyList()
         }
+    }
+
+    companion object {
+        const val PREFS_NAME = "uas_ready_aircraft_prefs"
     }
 }
 

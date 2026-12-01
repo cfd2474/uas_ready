@@ -109,6 +109,29 @@ Trigger: org-wide 429 saturation 2026-11-28 ≥ 5 min; fresh installs (owner's t
 - Tests: 147 run, 0 fail, 9 skipped; new `FaaQuotaResilienceTest` (6).
 - Not verified end to end: the 60 s retry in the view model (a real 429 cannot be injected on the device without a debug server override). Fresh installs during a saturation still show no airspace until a retry succeeds. Not released (VERSION 1.5.0).
 
+### Chunk 16 — Enable R8 (Play Console: "DEX code optimization below threshold, Obfuscation 0%"; Play deadline Feb 2027) — owner approved 2026-12-01 ("proceed"); DONE, v1.5.5 (Build 64)
+Cause: `app/build.gradle.kts` release has `isMinifyEnabled = false`, and `app/proguard-rules.pro` does not exist. Still true in v1.5.4 (Build 63).
+1. Turn on `isMinifyEnabled = true` and `isShrinkResources = true` for release. Create `proguard-rules.pro` with keep rules for kotlinx.serialization `@Serializable` models and osmdroid. OkHttp and AndroidX ship their own rules.
+2. Build the release APK and AAB. Fix R8 missing-class and warning errors with targeted rules, not blanket `-dontwarn`/`-keep **`.
+3. Crash deobfuscation: AGP embeds the R8 mapping in the AAB (BUNDLE-METADATA), so Play uses it without a separate upload. Verify it is in the built AAB. The release script also keeps a copy of `mapping.txt` beside the AAB in `bundle/` for the sideloaded GitHub APK. Mapping files stay out of git.
+4. Smoke-test the minified release build on the emulator. Cover every screen: GPS off, then a fix; weather (live, then cached); airspace, TFR, terrain and space weather; map; aircraft and pilot profiles saved and reloaded (serialization). Watch logcat for ClassNotFound, SerializationException and FATAL.
+4a. (Added 2026-12-01 during step 4.) Fix the custom-aircraft reload bug this test exposed. `PersistentAircraftRepository` called `loadCustomAircraft()` inside `allAircraft`'s own initializer, so it hit an NPE (swallowed by the catch), and custom aircraft were dropped on every restart. This was confirmed on the unminified v1.5.4 as well, so it is not caused by R8. It has to be fixed before the R8 serialization round-trip can be tested. Inject `SharedPreferences` so a unit test can cover the round-trip.
+5. Unit tests still pass. Compare APK size before and after.
+6. Release v1.5.5 (patch): version, notes, tag. The Play upload and tablet installs are owner-driven.
+7. STOP: report the results and the size change.
+Results (2026-12-01):
+- R8 is on (minify and shrinkResources). `proguard-rules.pro` keeps source/line info, serializers of our `@Serializable` models, and all of osmdroid. R8 builds with no warnings.
+- Obfuscation: 3,590 of 4,034 classes renamed (89%). App classes: 310 renamed, 49 kept.
+- Size: APK 16.2 MB → 6.3 MB, AAB 15.9 MB → 8.8 MB.
+- The AAB embeds the mapping at `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`. The release script copies `bundle/UASReady-vX-mapping.txt` and archives old ones.
+- Emulator (in-place upgrade from the unminified v1.5.4):
+  - Kept: selected aircraft, pilot status, and the airspace, TFR detail, Facility Map and national-security caches.
+  - Worked with no ClassNotFound or Serialization errors: live weather; detailed report; map (street and hybrid tiles, LAANC grid); checklists; offline refresh (cached weather, CAUTION, DATA UNAVAILABLE); GPS off (No GPS fix banner).
+- Step 4a fixed. A custom aircraft saved by the minified build reloaded and stayed selected after a restart. New `CustomAircraftPersistenceTest` (2).
+- Tests: 173 run, 0 fail, 9 skipped.
+- Not yet verified: v1.5.5 on the tablets or the XCover6, and Play Console's re-scored obfuscation (shown after the upload is processed).
+- Noticed, not fixed (pre-existing, cosmetic): a long custom aircraft name squeezes the header pilot-status chip into a narrow column.
+
 ### Chunk 15 — No assessment without a GPS fix → v1.5.4; scrub published tags (owner 2026-11-29: "go ahead with chunk 15, rewrite the info on the tags") — DONE, released v1.5.4 (Build 63)
 1. `LocationInfo.defaultLocation()` (a fixed city, assessed whenever GPS failed) is replaced by `LocationInfo.unknown()` and `hasFix`. ScenarioSimulator gets an explicit `DEMO_LOCATION` (KONT) for demos and tests.
 2. `fetchLiveData`: with no fix, nothing is assessed; state is cleared and `locationUnavailable = true`. Home shows a "NO GPS FIX • NOT ASSESSED" banner. The map shows the US and no marker until a fix.
@@ -235,6 +258,8 @@ Owner: "national-security should have 24hr cache". Design: fallback only (live f
 - Device update to 1.5.1 (in place, `install -r`) on both MDM test devices ✅ done 2026-11-28 by the "ADB access confirmation" session: hash and cert verified, `install -r` Success on both (no MDM block, app data kept), 1.5.1 / 60, no FATAL or quota lines. At the test location both evaluated live: Class G, national security clear (18 map zones), LAANC grid loaded (3,317 cells, launch outside every grid); card "Class G • No TFRs / No flight restrictions".
 
 ## Decisions
+- 2026-12-01, R8: keep all of osmdroid (it loads tile providers reflectively and ships no consumer rules) rather than guess narrower rules. Obfuscation is still 89%, well above Play's 25% threshold.
+- 2026-12-01: fixed the custom-aircraft reload bug inside Chunk 16 (step 4a). Without it the R8 serialization round-trip could not be tested. `PersistentAircraftRepository` now takes `SharedPreferences` (DIP) so the round-trip has a JVM test.
 - **Classification separated from fetching** (2026-11-04, SOLID/SRP): `AirspaceRepository` returns raw `AirspaceSnapshot`; `AirspaceClassifier` (pure) decides relevance/class at the launch point; `CachingAirspaceRepository` decorates the live source.
 - **Unknown ground elevation → treat MSL floors as possibly low** (over-report, never under-report) + `AIR-ELEV-001` caution. Rejected: falling back to GPS altitude (code defaults to 206 m when absent; unreliable).
 - **Prohibited area = NO-GO; Restricted area = CAUTION** with agency wording (activation schedule unknown to the app). LAANC wording only for B/C/D/E-surface.
